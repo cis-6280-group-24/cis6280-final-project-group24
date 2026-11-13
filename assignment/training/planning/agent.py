@@ -19,7 +19,7 @@ class LatentPolicyAgent:
     """
 
     def __init__(self, policy_path, device='cuda', generate=None, execute=1, n_steps=10, lag=0, seed=0,
-                 world_model=None):
+                 world_model=None, policy_amp=False):
         from assignment.training.training.jepa import load_model
         self.policy, info = load_policy(policy_path, device)
         wm_path = Path(world_model or info['encoder'])
@@ -34,6 +34,7 @@ class LatentPolicyAgent:
         self._amp_dtype = amp_dtype()
         self.generate = generate or self.policy.cfg.horizon
         self.execute, self.n_steps, self.lag = execute, n_steps, lag
+        self.policy_amp = bool(policy_amp)  # run policy sampling under the world model's autocast
         if not 1 <= execute <= self.generate <= self.policy.cfg.horizon:
             raise ValueError('need 1 <= execute <= generate <= horizon')
         self.z_mean = torch.tensor(info['z_mean'], device=device)
@@ -47,6 +48,14 @@ class LatentPolicyAgent:
         if self._device_type == 'cuda':
             return torch.autocast('cuda', self._amp_dtype)
         return contextlib.nullcontext()
+
+    def _policy_context(self):
+        return self._autocast() if getattr(self, 'policy_amp', False) else contextlib.nullcontext()
+
+    def _policy_sample(self, z):
+        """Sample `generate` action blocks for each row of z (B, C, D); fp32 output."""
+        with self._policy_context():
+            return self.policy.sample(z, self.generate, self.n_steps, self.lag, self.generator).float()
 
     def reset(self, seed=None):
         """Start an episode. Passing a seed (e.g. the scene seed) makes the episode's samples
@@ -63,8 +72,7 @@ class LatentPolicyAgent:
         self.history = (self.history+[(z-self.z_mean)/self.z_std])[-self.policy.cfg.context:]
         if not self.queue:
             ctx = [self.history[0]]*(self.policy.cfg.context-len(self.history))+self.history
-            blocks = self.policy.sample(torch.stack(ctx)[None], self.generate, self.n_steps, self.lag,
-                                        self.generator)[0, :self.execute].cpu().numpy()
+            blocks = self._policy_sample(torch.stack(ctx)[None])[0, :self.execute].cpu().numpy()
             raw = np.clip(blocks*self.a_std+self.a_mean, -1, 1).reshape(-1, STRIDE, RAW_ACTION_DIM)
             self.queue = list(raw)
         return self.queue.pop(0)
@@ -127,8 +135,7 @@ class GoalPlanningAgent(LatentPolicyAgent):
         if not self.queue:
             pctx = [self.history[0]]*(self.policy.cfg.context-len(self.history))+self.history
             n = self.candidates
-            blocks = self.policy.sample(torch.stack(pctx)[None].expand(n, -1, -1), self.generate, self.n_steps,
-                                        self.lag, self.generator)
+            blocks = self._policy_sample(torch.stack(pctx)[None].expand(n, -1, -1))
             best = 0
             if n > 1:
                 # Pair the C-1 earlier context frames with the C-1 blocks executed after them,
@@ -272,9 +279,102 @@ class MPPIPlanningAgent(GoalPlanningAgent):
         self.goal_index(z)
         if not self.queue:
             pctx = [self.history[0]]*(self.policy.cfg.context-len(self.history))+self.history
-            prior = self.policy.sample(torch.stack(pctx)[None].expand(self.candidates, -1, -1), self.generate,
-                                       self.n_steps, self.lag, self.generator).float()
+            prior = self._policy_sample(torch.stack(pctx)[None].expand(self.candidates, -1, -1))
             chunk = self.plan_chunk(prior)
+            raw = np.clip(chunk[:self.execute].cpu().numpy()*self.a_std+self.a_mean, -1, 1)
+            self.queue = list(raw.reshape(-1, STRIDE, RAW_ACTION_DIM).astype(np.float32))
+        block = self.queue.pop(0)
+        self.executed.append(torch.from_numpy((block.reshape(-1)-self.a_mean)/self.a_std).float().to(self.device))
+        return block
+
+
+class NoiseMPPIAgent(MPPIPlanningAgent):
+    """MPPI over the policy's initial noise, so every executed chunk is a real policy output.
+
+    The diffusion-forcing sampler maps Gaussian noise x0 (H x 125) to a chunk with a
+    deterministic Euler ODE (`DFPolicy.sample`), so the planner searches over x0:
+      0. Decode `candidates` noises x0 ~ N(0, I) (= ordinary policy samples) and score them with
+         the world model; the nominal is the lowest-cost noise.
+      1. For `iters` iterations, draw `samples` noises x' = sqrt(1 - sigma^2) x_nom + sigma eps
+         (each one is still exactly N(0, I)), decode and score them, take the softmax(-c / lam)
+         weighted mean of the noises (costs standardized per iteration, iteration 1 also
+         includes step 0's noises) and rescale it to the typical norm sqrt(H * 125).
+      2. `select='min'` executes whichever of the decoded final nominal and the best chunk
+         evaluated so far has the lower cost; 'mean' always executes the nominal; 'best' the best.
+    The cost is MPPIPlanningAgent's world-model cost with beta = 0 (no action-space prior needed).
+    Compute: candidates + iters * samples (+1 for 'mean'/'min') policy decodes per replan.
+    """
+
+    def __init__(self, policy_path, device='cuda', candidates=16, samples=16, iters=1, sigma=.5,
+                 sigma_decay=.5, lam=.1, select='min', **kwargs):
+        if select not in ('mean', 'best', 'min'):
+            raise ValueError("select must be 'mean', 'best' or 'min'")
+        super().__init__(policy_path, device, candidates=candidates, samples=samples, iters=iters, sigma=sigma,
+                         sigma_decay=sigma_decay, lam=lam, beta=0., warm_start=False, select='best', **kwargs)
+        self.select = select
+
+    @torch.no_grad()
+    def decode(self, z, x0):
+        """Policy chunk for start noise x0 (N, H, D) given context z (N, C, latent); the solver
+        loop of DFPolicy.sample with the initial noise supplied instead of drawn."""
+        x, h = x0.clone(), x0.shape[1]
+        offset = torch.arange(h, device=x.device)*self.lag
+        with self._policy_context():
+            for s in range(self.n_steps+(h-1)*self.lag):
+                t_now = (1-(s-offset)/self.n_steps).clamp(0, 1)
+                t_next = (1-(s+1-offset)/self.n_steps).clamp(0, 1)
+                if not (t_now > t_next).any():
+                    continue
+                v = self.policy(z, x, t_now.expand(len(z), h)).float()
+                x = x+(t_next-t_now)[None, :, None]*v
+        return x.float()
+
+    @torch.no_grad()
+    def plan_noise(self, z):
+        """Returns the chosen normalized chunk (H, D) for policy context z (1, C, latent)."""
+        h, d = self.generate, self.policy.cfg.action_dim
+        norm = (h*d)**.5
+        noise = torch.randn(self.candidates, h, d, device=self.device, generator=self.generator)
+        chunks = self.decode(z.expand(len(noise), -1, -1), noise)
+        cost, final = self._cost(chunks, chunks)
+        i = int(cost.argmin())
+        best = (chunks[i], cost[i], final[i])
+        nominal, sigma = noise[i], self.sigma
+        pool = (noise, cost)
+        for _ in range(self.iters):
+            eps = torch.randn(self.samples, h, d, device=self.device, generator=self.generator)
+            xs = (1-sigma**2)**.5*nominal+sigma*eps
+            us = self.decode(z.expand(len(xs), -1, -1), xs)
+            c, f = self._cost(us, us)
+            j = int(c.argmin())
+            if c[j] < best[1]:
+                best = (us[j], c[j], f[j])
+            if pool is not None:
+                xs, c = torch.cat([pool[0], xs]), torch.cat([pool[1], c])
+                pool = None
+            mean = (self._weights(c)[:, None, None]*xs).sum(0)
+            nominal = mean*norm/mean.norm().clamp_min(1e-6)
+            sigma *= self.sigma_decay
+        chosen, dist = best[0], best[2]
+        if self.select != 'best' and self.iters > 0:
+            u = self.decode(z, nominal[None])
+            c, f = self._cost(u, u)
+            if self.select == 'mean' or c[0] <= best[1]:
+                chosen, dist = u[0], f[0]
+        self.last_distance = dist
+        return chosen
+
+    @torch.no_grad()
+    def step(self, frame):
+        if self.goals is None:
+            raise RuntimeError('Call agent.reset(goal_frames, init_frame) before step().')
+        z = self._encode(frame[None])[0]
+        self.frames = (self.frames+[z])[-self.encoder.cfg.context:]
+        self.history = (self.history+[(z-self.z_mean)/self.z_std])[-self.policy.cfg.context:]
+        self.goal_index(z)
+        if not self.queue:
+            pctx = [self.history[0]]*(self.policy.cfg.context-len(self.history))+self.history
+            chunk = self.plan_noise(torch.stack(pctx)[None])
             raw = np.clip(chunk[:self.execute].cpu().numpy()*self.a_std+self.a_mean, -1, 1)
             self.queue = list(raw.reshape(-1, STRIDE, RAW_ACTION_DIM).astype(np.float32))
         block = self.queue.pop(0)
