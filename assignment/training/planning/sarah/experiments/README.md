@@ -141,3 +141,18 @@ MUJOCO_GL=egl PYOPENGL_PLATFORM=egl RUN_SIM_TESTS=1 \
 Organization validation: 27 tests, 26 passed and one simulator test intentionally
 skipped. Bundle tests cover corruption, unsafe paths and refusing overwrite.
 Historical scientific results are summarized in [completed results](docs/completed_results.md).
+
+## Sequential multi-subgoal planner experiment
+
+- [Scoring equations, edge cases and reproduction](docs/SEQUENTIAL.md)
+- [Five-scene paired results and interpretation](docs/SEQUENTIAL_RESULTS.md)
+- Runner: `studies/sequential_benchmark.py`; generated artifacts: `results/sequential_subgoals_v1/` (ignored).
+- Focused tests: `tests/test_sequential_planning.py`, included in the experiments test suite.
+
+The planner class remains in the shared `assignment/training/planning/sequential.py`
+module, with minimal integration in `agent.py` and `evaluate.py` for `--kind sequential`.
+Run all experiment unit tests without launching a benchmark:
+
+```bash
+python -m unittest assignment.training.planning.sarah.experiments.tests
+```
