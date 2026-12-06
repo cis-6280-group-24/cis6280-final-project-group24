@@ -179,8 +179,10 @@ class DFPolicy(nn.Module):
         return (err*mask).sum()/mask.sum().clamp(min=1)
 
     @torch.no_grad()
-    def sample(self, z, steps=None, n_steps=10, lag=0, generator=None):
+    def sample(self, z, steps=None, n_steps=10, lag=0, generator=None, noise_scale=1.):
         """Generate `steps` action blocks by Euler integration from t=1 (noise) to t=0 (data).
+
+        noise_scale multiplies the initial Gaussian noise (1 = standard sampling, 0 = deterministic).
 
         lag=0: all tokens share one noise level at each step (full-sequence generation).
         lag=k>0: pyramid schedule where token i trails token i-1 by k solver steps; tokens
@@ -188,6 +190,8 @@ class DFPolicy(nn.Module):
         """
         h = steps or self.cfg.horizon
         x = torch.randn(len(z), h, self.cfg.action_dim, device=z.device, generator=generator)
+        if noise_scale != 1:
+            x = x*noise_scale
         offset = torch.arange(h, device=z.device)*lag
         for s in range(n_steps+(h-1)*lag):
             t_now = (1-(s-offset)/n_steps).clamp(0, 1)

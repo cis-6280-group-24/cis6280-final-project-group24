@@ -19,7 +19,7 @@ class LatentPolicyAgent:
     """
 
     def __init__(self, policy_path, device='cuda', generate=None, execute=1, n_steps=10, lag=0, seed=0,
-                 world_model=None, policy_amp=False):
+                 world_model=None, policy_amp=False, noise_scale=1.):
         from assignment.training.training.jepa import load_model
         self.policy, info = load_policy(policy_path, device)
         wm_path = Path(world_model or info['encoder'])
@@ -35,6 +35,7 @@ class LatentPolicyAgent:
         self.generate = generate or self.policy.cfg.horizon
         self.execute, self.n_steps, self.lag = execute, n_steps, lag
         self.policy_amp = bool(policy_amp)  # run policy sampling under the world model's autocast
+        self.noise_scale = float(noise_scale)  # scale of the policy sampler's initial noise (1 = standard)
         if not 1 <= execute <= self.generate <= self.policy.cfg.horizon:
             raise ValueError('need 1 <= execute <= generate <= horizon')
         self.z_mean = torch.tensor(info['z_mean'], device=device)
@@ -55,7 +56,9 @@ class LatentPolicyAgent:
     def _policy_sample(self, z):
         """Sample `generate` action blocks for each row of z (B, C, D); fp32 output."""
         with self._policy_context():
-            return self.policy.sample(z, self.generate, self.n_steps, self.lag, self.generator).float()
+            scale = getattr(self, 'noise_scale', 1.)
+            extra = {} if scale == 1 else dict(noise_scale=scale)
+            return self.policy.sample(z, self.generate, self.n_steps, self.lag, self.generator, **extra).float()
 
     def reset(self, seed=None):
         """Start an episode. Passing a seed (e.g. the scene seed) makes the episode's samples
