@@ -1,0 +1,7 @@
+__pycache__/
+results/
+*.npz
+*.pt
+
+# Portable data bundles are shared separately from source control.
+bundles/

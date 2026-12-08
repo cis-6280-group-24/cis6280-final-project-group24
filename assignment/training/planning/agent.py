@@ -144,9 +144,13 @@ class GoalPlanningAgent(LatentPolicyAgent):
                     pred = self.encoder.rollout(torch.stack(self.frames)[None].expand(n, -1, -1),
                                                 self.encoder.action_encoder(acts), self.generate)
                 self.last_distance = (pred[:, -1].float()-goal).square().sum(-1)
-                best = int(self.last_distance.argmin())
+                best = self.select_candidate(pred)
             raw = np.clip(blocks[best, :self.execute].cpu().numpy()*self.a_std+self.a_mean, -1, 1)
             self.queue = list(raw.reshape(-1, STRIDE, RAW_ACTION_DIM))
         block = self.queue.pop(0)
         self.executed.append(torch.from_numpy((block.reshape(-1)-self.a_mean)/self.a_std).to(self.device))
         return block
+
+    def select_candidate(self, pred):
+        """Baseline terminal-distance selection; subclasses may rank the same rollout."""
+        return int(self.last_distance.argmin())
