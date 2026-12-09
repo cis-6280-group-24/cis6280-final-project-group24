@@ -189,7 +189,7 @@ def main():
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s+1)/args.warmup)*.5*(1+math.cos(
         math.pi*min(1., s/args.steps))))
     n_succ = sum(e['success'] for e in store.episodes if train_main(e))
-    info = dict(args={k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}, encoder=stats['model'],
+    info = dict(args=json.loads(json.dumps(vars(args), default=str)), encoder=stats['model'],
                 latents=str(args.latents), z_mean=stats['mean'], z_std=stats['std'],
                 action_mean=store.a_mean.tolist(), action_std=store.a_std.tolist(),
                 train_anchors=train.n_anchors, val_anchors=val_all.n_anchors,
