@@ -90,7 +90,8 @@ def scene_goal_frames(path, seed):
 
 
 def run_episode(job):
-    kind, checkpoint, world_model, config, seed, task_kwargs, resolution, video, goals, sample_seed = job
+    kind, checkpoint, world_model, config, seed, task_kwargs, resolution, video, goals, sample_seed, *rest = job
+    record = rest[0] if rest else None
     from assignment.training.data.cache import STRIDE
     from assignment.training.data.signals import row_hand_parts, row_lifted
     from assignment.training.data.task import StackTaskEnv, TaskConfig
@@ -110,12 +111,16 @@ def run_episode(job):
     touched = lifted = 0
     stage_steps = []
     frames, start, agent_s = [], time.time(), 0.
+    rec_z, rec_a = [], []
     for step in range(task.horizon):
         if step % STRIDE == 0:
             frame = np.concatenate(list(env.env.render()), axis=1)
             t0 = time.time()
             block = agent.step(frame)
             agent_s += time.time()-t0
+            if record:
+                rec_z.append(agent.last_z.cpu().numpy())
+                rec_a.append(np.asarray(block, np.float32).reshape(-1))
             if video:
                 frames.append(frame if goal_frames is None else
                               np.concatenate([frame, goal_frames[min(agent.index, len(goal_frames)-1)]], axis=0))
@@ -132,7 +137,15 @@ def run_episode(job):
         if terminated or truncated:
             success = bool(info['success'])
             break
+    if record:
+        # One extra frame after the last step, as in the demo cache (its action row is a zero placeholder)
+        agent.step(np.concatenate(list(env.env.render()), axis=1))
+        rec_z.append(agent.last_z.cpu().numpy())
+        rec_a.append(np.zeros_like(rec_a[0]))
     env.close()
+    if record:
+        write_record(record, seed, sample_seed, rec_z, rec_a, steps=step+1, success=success,
+                     max_placed=int(max_placed), final_count=int(info.get('count', 0)))
     if video:
         from assignment.training.data.recording import write_video
         Path(video).parent.mkdir(parents=True, exist_ok=True)
@@ -142,6 +155,19 @@ def run_episode(job):
                 final_count=int(info.get('count', 0)), first_placement_step=first_placement, ground_falls=int(ground),
                 grasp_steps=int(touched), lifted_steps=int(lifted), stage_steps=stage_steps, agent_s=round(agent_s, 1),
                 seconds=round(time.time()-start, 1))
+
+
+def write_record(path, seed, sample_seed, latents, actions, **meta):
+    """Save one episode for self-imitation: raw encoder latent per block frame (float16) and the
+    executed raw action block (STRIDE*25 float32, already clipped by the agent). Written to a temp
+    name and renamed, so a killed run never leaves a partial file."""
+    path = Path(path)
+    path.mkdir(parents=True, exist_ok=True)
+    out = path/f'ep-s{seed:06d}-p{sample_seed}.npz'
+    tmp = out.with_name(out.stem+'.tmp.npz')
+    np.savez(tmp, latents=np.stack(latents).astype(np.float16), actions=np.stack(actions).astype(np.float32),
+             meta=json.dumps(dict(scene_seed=seed, sample_seed=sample_seed, **meta)))
+    tmp.rename(out)
 
 
 def tag(config):
@@ -170,9 +196,13 @@ def main():
                    help='Comma-separated physical GPU ids; each worker sets CUDA_VISIBLE_DEVICES to one of them')
     p.add_argument('--workers', type=int, default=8)
     p.add_argument('--out-dir', type=Path, default=None, help='Defaults to <checkpoint dir>/eval')
+    p.add_argument('--record', type=Path, default=None,
+                   help='Save every episode (latents + executed actions) here for self-imitation (--kind df only)')
     args = p.parse_args()
     if args.kind == 'goal' and args.goals is None:
         p.error('--kind goal requires --goals')
+    if args.record and args.kind != 'df':
+        p.error('--record supports --kind df only')
     from assignment.training.data.signals import scene_split
     seeds, seed = [], args.start_seed
     while len(seeds) < args.scenes:
@@ -200,7 +230,8 @@ def main():
                     t0 = time.time()
                     jobs = [(args.kind, str(checkpoint), wm, config, s, task, args.resolution,
                              str(out_dir/'videos'/f'{name}.s{s}.mp4') if i < args.videos else None,
-                             args.goals and str(args.goals), sample_seed)
+                             args.goals and str(args.goals), sample_seed,
+                             args.record and str(args.record))
                             for i, s in enumerate(seeds)]
                     results = list(pool.map(run_episode, jobs))
                     summary = summarize(results, args.target_count)

@@ -67,6 +67,7 @@ class LatentPolicyAgent:
         x = torch.from_numpy(np.ascontiguousarray(frame)).to(self.device)[None, None]
         with self._autocast():
             z = self.encoder.encode(x)[0, 0].float()
+        self.last_z = z  # raw (unnormalized) latent of this frame, for evaluate.py --record
         self.history = (self.history+[(z-self.z_mean)/self.z_std])[-self.policy.cfg.context:]
         if not self.queue:
             ctx = [self.history[0]]*(self.policy.cfg.context-len(self.history))+self.history
