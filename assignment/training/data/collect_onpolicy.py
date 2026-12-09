@@ -13,6 +13,11 @@ world-model encoder. Each recorded state stores:
   chunks       (K, 16, 125) normalized candidate action blocks (float16)
   ctx          (context, 192) unnormalized encoder latents of the context frames (float16)
   tgt          (K, 16, 192) unnormalized encoder latents after each executed candidate block (float16)
+  cnt0, phi0   boxes in the tower and tower height score at the state (int8, float32)
+  cnt, phi     the same after each executed candidate chunk (K,) (finetune_onpolicy ignores these)
+
+The policy may use a longer latent context than 1 (padded with the episode's first frame, as in
+LatentPolicyAgent); --noise-scale scales its sampler's initial noise.
 
 States where any candidate triggers a simulator exception are skipped. Shards of --shard
 states are written as <split>-r<rank>-<n>.npz.
@@ -39,12 +44,15 @@ def worker(rank, args, gpu, seeds, split):
         torch.set_num_threads(1)
         from assignment.training.data.cache import STRIDE
         from assignment.training.data.recording import STATE_SPEC
+        from assignment.training.data.signals import structure, tower
         from assignment.training.data.task import StackTaskEnv, TaskConfig
         from assignment.training.training.jepa import amp_dtype, autocast, load_model
         from assignment.training.training.policy import load_policy
         policy, info = load_policy(args.policy, 'cuda')
         encoder = load_model(args.world_model or info['encoder'], 'cuda')[0].eval()
         context = encoder.cfg.context
+        pcontext = policy.cfg.context
+        extra = {} if args.noise_scale == 1 else dict(noise_scale=args.noise_scale)
         z_mean = torch.tensor(info['z_mean'], device='cuda')
         z_std = torch.tensor(info['z_std'], device='cuda')
         a_mean = np.asarray(info['action_mean'], np.float32)
@@ -82,6 +90,9 @@ def worker(rank, args, gpu, seeds, split):
                 sim.history.pop()
             sim.data.warning.number[:] = 0
 
+        def progress(row):
+            return int(tower(row, env.goal, env.half)[0].sum()), float(structure(row, env.goal, env.half)[1])
+
         def tile(sim):
             return np.concatenate(list(sim.render()), axis=1)
 
@@ -104,7 +115,7 @@ def worker(rank, args, gpu, seeds, split):
             env.reset(('init', seed))
             env.env.resolution = 128
             sim = env.env
-            frames, executed = [], []
+            frames, executed, phist = [], [], []
             gi, gz, gap = 0, None, None
             if goals is not None:
                 gframes, ginit = goals[seed]
@@ -118,12 +129,15 @@ def worker(rank, args, gpu, seeds, split):
                     if gz is not None:
                         while gi < len(gz) - 1 and (z - gz[gi]).square().sum() < args.tau * gap[gi]:
                             gi += 1
-                    zp = (z - z_mean) / z_std
-                    blocks = policy.sample(zp[None, None].expand(k, -1, -1), 16, 10, 0, gen).float()
+                    phist = (phist + [(z - z_mean) / z_std])[-pcontext:]
+                    zp = torch.stack([phist[0]] * (pcontext - len(phist)) + phist)
+                    blocks = policy.sample(zp[None].expand(k, -1, -1), 16, 10, 0, gen, **extra).float()
                     raw = np.clip(blocks.cpu().numpy() * a_std + a_mean, -1, 1).reshape(k, 16, STRIDE, -1)
                     if len(frames) == context and np.random.default_rng([seed, step]).random() < args.keep:
                         snap = save(sim)
                         shots = np.zeros((k, 16, 128, 256, 3), np.uint8)
+                        cnt0, phi0 = progress(sim.history[-1])
+                        cnt, phi = np.zeros(k, np.int8), np.zeros(k, np.float32)
                         ok = True
                         for c in range(k):
                             restore(sim, snap)
@@ -132,6 +146,7 @@ def worker(rank, args, gpu, seeds, split):
                                     for a in raw[c, b]:
                                         sim.step(a)
                                     shots[c, b] = tile(sim)
+                                cnt[c], phi[c] = progress(sim.history[-1])
                             except RuntimeError:
                                 ok = False
                                 break
@@ -144,7 +159,8 @@ def worker(rank, args, gpu, seeds, split):
                                             past=past.cpu().numpy().astype(np.float16),
                                             chunks=blocks.cpu().numpy().astype(np.float16),
                                             ctx=torch.stack(frames).cpu().numpy().astype(np.float16),
-                                            tgt=tz.cpu().numpy().astype(np.float16)))
+                                            tgt=tz.cpu().numpy().astype(np.float16),
+                                            cnt0=np.int8(cnt0), phi0=np.float32(phi0), cnt=cnt, phi=phi))
                             total += 1
                             if len(buf) >= args.shard:
                                 flush()
@@ -178,6 +194,7 @@ def main():
     p.add_argument('--keep', type=float, default=0.25, help='Fraction of block boundaries recorded')
     p.add_argument('--tau', type=float, default=0.25, help='Subgoal threshold for the val goal index')
     p.add_argument('--shard', type=int, default=64)
+    p.add_argument('--noise-scale', type=float, default=1.0, help="Scale of the policy sampler's initial noise")
     p.add_argument('--rank-offset', type=int, default=0, help='Added to worker ranks in shard names')
     args = p.parse_args()
     if args.train_scenes > 0 and not 1 <= args.val_workers < args.workers:
