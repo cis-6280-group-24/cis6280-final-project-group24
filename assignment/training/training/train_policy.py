@@ -96,6 +96,11 @@ def parse_extra(spec):
     return Path(parts[0]), Path(parts[1]), float(parts[2]) if len(parts) == 3 else 1.
 
 
+def jsonable_args(args):
+    """argparse namespace as JSON-safe values (Paths, also inside --extra-data tuples, become strings)."""
+    return json.loads(json.dumps(vars(args), default=str))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--cache', type=Path, required=True)
@@ -157,8 +162,9 @@ def main():
     for i, (_, _, w) in enumerate(args.extra_data, 1):
         groups.append((store.anchors(lambda e, i=i: e['source'] == i), w))
     train = LatentSampler(store, groups, args.context, args.horizon, device)
-    # Validation: all val demos of the main source with the same sigma filter (comparable across runs),
-    # plus the successful ones only.
+    # Validation: all val demos of the main source with the same sigma filter, also with --success-only
+    # (EpisodeFilter only drops failed *train* demos), so val_loss is comparable across runs;
+    # plus the successful ones only (val_loss_success).
     val_all = LatentSampler(store, [(store.anchors(lambda e: e['source'] == 0 and e['split'] == 'val'), 1.)],
                             args.context, args.horizon, device)
     val_succ_anchors = store.anchors(lambda e: e['source'] == 0 and e['split'] == 'val' and e['success'])
@@ -189,7 +195,7 @@ def main():
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s+1)/args.warmup)*.5*(1+math.cos(
         math.pi*min(1., s/args.steps))))
     n_succ = sum(e['success'] for e in store.episodes if train_main(e))
-    info = dict(args=json.loads(json.dumps(vars(args), default=str)), encoder=stats['model'],
+    info = dict(args=jsonable_args(args), encoder=stats['model'],
                 latents=str(args.latents), z_mean=stats['mean'], z_std=stats['std'],
                 action_mean=store.a_mean.tolist(), action_std=store.a_std.tolist(),
                 train_anchors=train.n_anchors, val_anchors=val_all.n_anchors,

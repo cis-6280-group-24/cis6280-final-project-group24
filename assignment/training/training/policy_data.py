@@ -27,13 +27,17 @@ def is_success(episode, target=4):
 
 @dataclass
 class EpisodeFilter:
+    """Selects episodes by split and sigma. `success_only` drops failed demos only in
+    `success_splits` (train by default), so validation keeps every demo and val losses stay
+    comparable between success-only and all-data runs."""
     splits: tuple = ('train', 'val')
     max_sigma: float = None
     success_only: bool = False
+    success_splits: tuple = ('train',)
 
     def __call__(self, e):
         return (e['split'] in self.splits and (self.max_sigma is None or (e['sigma'] or 0.) <= self.max_sigma)
-                and (not self.success_only or is_success(e)))
+                and (not self.success_only or e['split'] not in self.success_splits or is_success(e)))
 
 
 class LatentStore:
@@ -154,28 +158,41 @@ class Prefetcher:
         self.sampler, self.generator, self.batch = sampler, generator, batch
         self.q = queue.Queue(maxsize=depth)
         self.stop = threading.Event()
+        self.error = None  # exception raised in the background thread, re-raised by next()
         self.thread = threading.Thread(target=self._run, daemon=True)
         self.thread.start()
 
     def _run(self):
-        stream = torch.cuda.Stream() if torch.cuda.is_available() else None
-        while not self.stop.is_set():
-            if stream is not None:
-                with torch.cuda.stream(stream):
-                    item = self.sampler.sample(self.generator, self.batch)
-                stream.synchronize()
-            else:
-                item = self.sampler.sample(self.generator, self.batch)
-            state = self.generator.get_state()
+        try:
+            stream = torch.cuda.Stream() if torch.cuda.is_available() else None
             while not self.stop.is_set():
-                try:
-                    self.q.put((item, state), timeout=.5)
-                    break
-                except queue.Full:
-                    pass
+                if stream is not None:
+                    with torch.cuda.stream(stream):
+                        item = self.sampler.sample(self.generator, self.batch)
+                    stream.synchronize()
+                else:
+                    item = self.sampler.sample(self.generator, self.batch)
+                state = self.generator.get_state()
+                while not self.stop.is_set():
+                    try:
+                        self.q.put((item, state), timeout=.5)
+                        break
+                    except queue.Full:
+                        pass
+        except BaseException as exc:  # keep it for next(); the thread then ends
+            self.error = exc
 
-    def next(self):
-        return self.q.get()
+    def next(self, poll=.5):
+        """Next (batch, generator state). Raises if the background thread failed or stopped,
+        instead of waiting forever for a batch that will never come."""
+        while True:
+            try:
+                return self.q.get(timeout=poll)
+            except queue.Empty:
+                if self.error is not None:
+                    raise RuntimeError('prefetch thread failed') from self.error
+                if not self.thread.is_alive():
+                    raise RuntimeError('prefetch thread stopped without an error')
 
     def close(self):
         self.stop.set()

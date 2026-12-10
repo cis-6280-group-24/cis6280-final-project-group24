@@ -1,9 +1,11 @@
 """Tests for policy_data (packed loader), --init pos expansion and resumable training."""
 import json
 from pathlib import Path
+import argparse
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 
 import numpy as np
@@ -11,8 +13,8 @@ import torch
 
 from assignment.training.data.cache import RAW_ACTION_DIM, STRIDE
 from assignment.training.training.policy import DFPolicy, LatentData, PolicyConfig
-from assignment.training.training.policy_data import EpisodeFilter, LatentSampler, LatentStore
-from assignment.training.training.train_policy import expand_state_dict
+from assignment.training.training.policy_data import EpisodeFilter, LatentSampler, LatentStore, Prefetcher
+from assignment.training.training.train_policy import expand_state_dict, jsonable_args, parse_extra
 
 D = 8
 A = STRIDE*RAW_ACTION_DIM
@@ -80,6 +82,18 @@ class LoaderTest(unittest.TestCase):
         self.assertTrue(all(e['placed'] >= 4 for e in store.episodes))
         self.assertEqual(store.frames, sum(e['length'] for e in want))
 
+    def test_success_only_keeps_all_val_demos(self):
+        # --success-only filters train demos only; val keeps failed demos so val losses stay comparable.
+        store = LatentStore([(self.cache, self.lat, EpisodeFilter(('train', 'val'), success_only=True))], 'cpu')
+        all_val = [e['episode_id'] for e in self.eps if e['split'] == 'val']
+        self.assertTrue(any(e['split'] == 'val' and e['placed'] < 4 for e in self.eps))  # fixture has failures
+        self.assertEqual([e['episode_id'] for e in store.episodes if e['split'] == 'val'], all_val)
+        train = [e for e in store.episodes if e['split'] == 'train']
+        self.assertTrue(train and all(e['success'] for e in train))
+        ref = LatentStore([(self.cache, self.lat, EpisodeFilter(('train', 'val')))], 'cpu')
+        is_val = lambda e: e['split'] == 'val'
+        self.assertEqual(len(store.anchors(is_val)), len(ref.anchors(is_val)))
+
     def test_context_never_crosses_episodes(self):
         store = LatentStore([(self.cache, self.lat, EpisodeFilter(('train', 'val')))], 'cpu')
         s = LatentSampler(store, [(store.anchors(), 1.)], 3, 16, 'cpu')
@@ -98,6 +112,60 @@ class LoaderTest(unittest.TestCase):
         idx = s._draw(torch.Generator().manual_seed(0), 40000)
         got = float(torch.isin(idx, succ).float().mean())
         self.assertAlmostEqual(got, want, delta=.01)
+
+
+class FailingSampler:
+    """Returns `ok` batches, then raises."""
+    def __init__(self, ok=2):
+        self.ok = ok
+
+    def sample(self, generator, batch):
+        if self.ok == 0:
+            raise ValueError('broken batch')
+        self.ok -= 1
+        torch.rand(1, generator=generator)
+        return torch.zeros(batch)
+
+
+class PrefetcherTest(unittest.TestCase):
+    def next_with_deadline(self, fetch, timeout=10.):
+        """Call fetch.next() in a thread so a hang fails the test instead of blocking the suite."""
+        out = {}
+
+        def run():
+            try:
+                out['value'] = fetch.next()
+            except BaseException as exc:
+                out['error'] = exc
+        t = threading.Thread(target=run, daemon=True)
+        t.start()
+        t.join(timeout)
+        self.assertFalse(t.is_alive(), 'Prefetcher.next() hung after the background thread failed')
+        if 'error' in out:
+            raise out['error']
+        return out['value']
+
+    def test_error_in_thread_is_raised(self):
+        fetch = Prefetcher(FailingSampler(ok=2), torch.Generator().manual_seed(0), 4, depth=3)
+        try:
+            for _ in range(2):  # batches drawn before the failure are still delivered
+                batch, _ = self.next_with_deadline(fetch)
+                self.assertEqual(batch.shape, (4,))
+            with self.assertRaises(RuntimeError) as ctx:
+                self.next_with_deadline(fetch)
+            self.assertIsInstance(ctx.exception.__cause__, ValueError)
+        finally:
+            fetch.close()
+
+
+class ArgsJsonTest(unittest.TestCase):
+    def test_extra_data_paths_are_serializable(self):
+        args = argparse.Namespace(out=Path('runs/x'), extra_data=[parse_extra('sil/cache:sil/latents:0.5')],
+                                  success_only=True, lr=1e-4)
+        out = jsonable_args(args)
+        json.dumps(out)  # must not raise
+        self.assertEqual(out['extra_data'], [['sil/cache', 'sil/latents', 0.5]])
+        self.assertEqual(out['out'], 'runs/x')
 
 
 class InitTest(unittest.TestCase):
@@ -168,6 +236,19 @@ class ResumeTest(unittest.TestCase):
                     torch.testing.assert_close(wa[k], wb[k], rtol=1e-4, atol=1e-5, msg=f'{device} {k}')
                 # milestone kept, rotated checkpoints: only the newest non-milestone one remains
                 self.assertEqual(sorted(f.name for f in a.glob('step-*.pt')), ['step-000020.pt', 'step-000040.pt'])
+
+    def test_extra_data_and_success_only_run_json(self):
+        # End to end: --extra-data writes run.json, and --success-only keeps the same val set.
+        with tempfile.TemporaryDirectory() as tmp:
+            cache, lat, _ = make_cache(tmp)
+            a, b = Path(tmp)/'all', Path(tmp)/'succ'
+            self.run_train(cache, lat, a, '--steps', '20', '--data-device', 'cpu')
+            self.run_train(cache, lat, b, '--steps', '20', '--data-device', 'cpu', '--success-only',
+                           '--extra-data', f'{cache}:{lat}:0.5')
+            ra, rb = (json.loads((d/'run.json').read_text()) for d in (a, b))
+            self.assertEqual(rb['args']['extra_data'], [[str(cache), str(lat), 0.5]])
+            self.assertEqual(rb['val_anchors'], ra['val_anchors'])
+            self.assertLess(rb['train_success_episodes'], ra['train_episodes'])
 
 
 if __name__ == '__main__':
