@@ -8,9 +8,9 @@ import unittest
 from unittest.mock import patch
 import numpy as np
 
-from .inference import capture_sampling, predict, raw_actions
-from .metrics import best_set, diagnose, ranking_correlation, scene_summary
-from .replay import Snapshot, current_tower, execute_candidates, integration, new_environment, tile
+from assignment.training.planning.sarah.experiments.core.inference import capture_sampling, predict, raw_actions
+from assignment.training.planning.sarah.experiments.core.metrics import best_set, diagnose, ranking_correlation, scene_summary
+from assignment.training.planning.sarah.experiments.core.replay import Snapshot, current_tower, execute_candidates, integration, new_environment, tile
 
 
 def tiny_checkpoints(root):
@@ -113,9 +113,9 @@ class AlignmentTests(unittest.TestCase):
             def restore(self,sim):
                 sim.t=self.t
         sim=Sim()
-        with patch(__package__+".replay.Snapshot",Snap), \
-             patch(__package__+".replay.tile",lambda sim:np.array([sim.t])), \
-             patch(__package__+".replay.current_tower",lambda sim:(0,0.,np.array([False]))):
+        with patch('assignment.training.planning.sarah.experiments.core'+".replay.Snapshot",Snap), \
+             patch('assignment.training.planning.sarah.experiments.core'+".replay.tile",lambda sim:np.array([sim.t])), \
+             patch('assignment.training.planning.sarah.experiments.core'+".replay.current_tower",lambda sim:(0,0.,np.array([False]))):
             actual,counts,_,_=execute_candidates(sim,np.zeros((2,3,5,25),np.float32),lambda x:x)
         np.testing.assert_array_equal(actual[:,:,0],[[5,10,15],[5,10,15]])
         self.assertEqual(sim.t,0)
@@ -136,8 +136,8 @@ class AlignmentTests(unittest.TestCase):
             def restore(self,sim):
                 sim.t=self.t
         sim=Sim()
-        with patch(__package__+".replay.Snapshot",Snap), \
-             patch(__package__+".replay.current_tower",lambda sim:(0,0.,np.array([False]))):
+        with patch('assignment.training.planning.sarah.experiments.core'+".replay.Snapshot",Snap), \
+             patch('assignment.training.planning.sarah.experiments.core'+".replay.current_tower",lambda sim:(0,0.,np.array([False]))):
             with self.assertRaisesRegex(RuntimeError,"intentional"):
                 execute_candidates(sim,np.zeros((2,1,5,25),np.float32),lambda x:x)
         self.assertEqual(sim.t,0)
@@ -184,15 +184,15 @@ class AlignmentTests(unittest.TestCase):
 class ReportingTests(unittest.TestCase):
     def test_failed_verification_excludes_previous_success(self):
         import json
-        from .io import write_json
-        from .report import report
+        from assignment.training.planning.sarah.experiments.core.io import write_json
+        from assignment.training.planning.sarah.experiments.core.report import report
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)
             (out/"states").mkdir()
             (out/"states"/"s1.npz").touch()
             write_json(out/"evaluated"/"s1.json",dict(state=dict(id="s1"),candidates=[]))
             write_json(out/"failures"/"s1.json",dict(error="replay mismatch"))
-            with patch(__package__+".report.plots"):
+            with patch('assignment.training.planning.sarah.experiments.core'+".report.plots"):
                 report(out)
             summary=json.loads((out/"summary.json").read_text())
             self.assertEqual(summary["evaluated"],0)
