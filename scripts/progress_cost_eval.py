@@ -35,10 +35,10 @@ from assignment.training.training.finetune_onpolicy import goal_latents, load_sh
 from assignment.training.training.jepa import load_model
 
 
-def load(root):
-    val, files = load_shards(root, 'val')
+def load(root, split='val'):
+    val, files = load_shards(root, split)
     if not val:
-        raise SystemExit(f'no val shards in {root}')
+        raise SystemExit(f'no {split} shards in {root}')
     extra = {}
     for f in files:
         with np.load(f) as d:
@@ -147,10 +147,13 @@ def bootstrap(x, seeds, n=2000, seed=0):
                 hi=round(float(np.percentile(bs, 97.5)), 4))
 
 
-def cross_val_predict(kind, folds, x_true, x_wm, y, extra=None):
-    """Out-of-fold predictions on true and predicted latents. Heads train on true latents only."""
+def cross_val_predict(kind, folds, x_true, x_wm, y, extra=None, train_only=False):
+    """Out-of-fold predictions on true and predicted latents. Heads train on true latents only.
+    train_only: fit one head on `extra` alone and predict every state (no cross-validation)."""
     s, k = y.shape[:2]
     p_true, p_wm = np.zeros((s, k, 2)), np.zeros((s, k, 2))
+    if train_only:
+        folds = [np.ones(s, bool)]
     for test in folds:
         xs, ys = x_true[~test].reshape(-1, x_true.shape[-1]), y[~test].reshape(-1, 2)
         if extra is not None:
@@ -171,12 +174,16 @@ def main():
     p.add_argument('--goals', type=Path, required=True)
     p.add_argument('--model', type=Path, required=True, help='World model (encoder space of the shards)')
     p.add_argument('--extra-train', type=Path, default=None, help='Another W1 directory added to every training fold')
+    p.add_argument('--extra-split', default='val', choices=['val', 'train'], help='Shard split of --extra-train')
+    p.add_argument('--train-only', action='store_true', help='Fit heads on --extra-train only and test on all of --data')
     p.add_argument('--heads', nargs='+', default=['ridge', 'mlp'], choices=['ridge', 'mlp'])
     p.add_argument('--folds', type=int, default=5)
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     p.add_argument('--out', type=Path, default=None)
     args = p.parse_args()
+    if args.train_only and not args.extra_train:
+        p.error('--train-only needs --extra-train')
 
     val = load(args.data)
     model, _ = load_model(args.model, args.device)
@@ -188,7 +195,7 @@ def main():
     x_true, x_wm, y = features(now, final_true), features(now, final_wm), targets(val)
     extra = None
     if args.extra_train:
-        ev = load(args.extra_train)
+        ev = load(args.extra_train, args.extra_split)
         extra = (features(ev['ctx'][:, -1].astype(np.float32), ev['tgt'][:, :, -1].astype(np.float32)).reshape(-1, x_true.shape[-1]),
                  targets(ev).reshape(-1, 2))
 
@@ -200,13 +207,13 @@ def main():
     folds = scene_folds(seeds, args.folds, np.random.default_rng(args.seed))
     fit = {}
     for kind in args.heads:
-        p_true, p_wm = cross_val_predict(kind, folds, x_true, x_wm, y, extra)
+        p_true, p_wm = cross_val_predict(kind, folds, x_true, x_wm, y, extra, args.train_only)
         per_state[f'{kind}_true'] = gains(val, pick_by(p_true))
         per_state[f'{kind}_wm'] = gains(val, pick_by(p_wm))
         fit[kind] = dict(rmse_boxes_true=round(float(np.sqrt(np.mean((p_true[..., 0]-y[..., 0])**2))), 4),
                          rmse_boxes_wm=round(float(np.sqrt(np.mean((p_wm[..., 0]-y[..., 0])**2))), 4))
     differ = np.ptp(val['cnt'], 1) > 0
-    report = dict(data=str(args.data), extra_train=str(args.extra_train) if args.extra_train else None,
+    report = dict(data=str(args.data), extra_train=str(args.extra_train) if args.extra_train else None, train_only=args.train_only,
                   states=int(len(seeds)), scenes=int(len(np.unique(seeds))), states_candidates_differ=int(differ.sum()),
                   folds=args.folds, fit=fit,
                   selectors={k: bootstrap(v, seeds) for k, v in per_state.items()},

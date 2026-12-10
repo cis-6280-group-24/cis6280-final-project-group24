@@ -37,6 +37,16 @@ class ProgressCostEval(unittest.TestCase):
         self.assertTrue(np.allclose(p_true, p_wm))
         self.assertLess(np.abs(p_true-y).mean(), .05)
 
+    def test_train_only_fits_on_extra_data(self):
+        rng = np.random.default_rng(1)
+        s, k, d = 30, 4, 3
+        x = features(rng.normal(size=(s, d)), rng.normal(size=(s, k, d)))
+        y = np.zeros((s, k, 2), np.float32)  # own labels are useless; extra data carries the signal
+        xe = features(rng.normal(size=(200, d)), rng.normal(size=(200, k, d))).reshape(-1, 2*d)
+        ye = np.stack([xe[:, d], xe[:, d+1]], -1)
+        p_true, _ = cross_val_predict('ridge', [np.ones(s, bool)], x, x, y, (xe, ye), train_only=True)
+        self.assertLess(np.abs(p_true[..., 0]-x[..., d]).mean(), .05)
+
     def test_bootstrap_ci_contains_mean(self):
         x, seeds = np.arange(20, dtype=float), np.repeat(np.arange(5), 4)
         r = bootstrap(x, seeds, n=200)
