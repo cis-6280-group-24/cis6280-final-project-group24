@@ -118,7 +118,8 @@ class Block(nn.Module):
         b, n, d = x.shape
         h = modulate(self.norm1(x), s1, g1)
         q, k, v = self.qkv(h).view(b, n, 3, self.heads, d//self.heads).permute(2, 0, 3, 1, 4)
-        x = x+a1*self.proj(F.scaled_dot_product_attention(q, k, v, attn_mask=mask).transpose(1, 2).reshape(b, n, d))
+        x = x+a1*self.proj(F.scaled_dot_product_attention(
+            q, k, v, attn_mask=mask if mask.dtype == torch.bool else mask.to(q.dtype)).transpose(1, 2).reshape(b, n, d))
         return x+a2*self.mlp(modulate(self.norm2(x), s2, g2))
 
 
@@ -132,6 +133,10 @@ class PolicyConfig:
     depth: int = 8
     heads: int = 8
     mlp: int = 2048
+    # Fixed logit offset added to observation keys for action-token queries (0 = off). Set to
+    # -log(C) when a C-frame policy is initialized from a 1-frame one, so that C identical frames
+    # give exactly the 1-frame attention (see train_policy.expand_state_dict).
+    obs_logit_bias: float = 0.
 
 
 class DFPolicy(nn.Module):
@@ -158,13 +163,18 @@ class DFPolicy(nn.Module):
             nn.init.zeros_(m.bias)
         q, k = torch.arange(c+h)[:, None], torch.arange(c+h)[None]
         self.register_buffer('mask', (k < c) | (k <= q), persistent=False)
+        if cfg.obs_logit_bias:
+            bias = torch.zeros(c+h, c+h).masked_fill(~self.mask, float('-inf'))
+            bias[c:, :c] += cfg.obs_logit_bias
+            self.register_buffer('attn_bias', bias, persistent=False)
 
     def forward(self, z, x, t):
         """z: (B, C, latent), x: noisy actions (B, h, action), t: (B, h) noise levels -> velocity (B, h, action)."""
         c, h = z.size(1), x.size(1)
         tokens = torch.cat([self.obs_in(z), self.act_in(x)], 1)+self.pos[:, :c+h]
         cond = torch.cat([self.obs_cond.expand(len(z), c, -1), self.t_embed(timestep_embedding(t, 256))], 1)
-        mask = self.mask[:c+h, :c+h]
+        mask = self.mask[:c+h, :c+h] if not self.cfg.obs_logit_bias else \
+            self.attn_bias[:c+h, :c+h]
         for block in self.blocks:
             tokens = block(tokens, cond, mask)
         shift, scale = self.out_ada(cond[:, c:]).chunk(2, -1)
@@ -179,8 +189,10 @@ class DFPolicy(nn.Module):
         return (err*mask).sum()/mask.sum().clamp(min=1)
 
     @torch.no_grad()
-    def sample(self, z, steps=None, n_steps=10, lag=0, generator=None):
+    def sample(self, z, steps=None, n_steps=10, lag=0, generator=None, noise_scale=1.):
         """Generate `steps` action blocks by Euler integration from t=1 (noise) to t=0 (data).
+
+        noise_scale multiplies the initial Gaussian noise (1 = standard sampling, 0 = deterministic).
 
         lag=0: all tokens share one noise level at each step (full-sequence generation).
         lag=k>0: pyramid schedule where token i trails token i-1 by k solver steps; tokens
@@ -188,6 +200,8 @@ class DFPolicy(nn.Module):
         """
         h = steps or self.cfg.horizon
         x = torch.randn(len(z), h, self.cfg.action_dim, device=z.device, generator=generator)
+        if noise_scale != 1:
+            x = x*noise_scale
         offset = torch.arange(h, device=z.device)*lag
         for s in range(n_steps+(h-1)*lag):
             t_now = (1-(s-offset)/n_steps).clamp(0, 1)
