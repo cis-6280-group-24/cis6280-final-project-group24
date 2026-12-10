@@ -120,6 +120,13 @@ class MLP:
         return out*self.ys + self.ym
 
 
+def save_head(head, path):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez(path, mu=head.mu.astype(np.float32), sd=head.sd.astype(np.float32), w=head.w.astype(np.float32),
+             ym=np.asarray(head.ym, np.float32))
+
+
 def make_head(kind):
     return Ridge() if kind == 'ridge' else MLP()
 
@@ -180,6 +187,9 @@ def main():
     p.add_argument('--folds', type=int, default=5)
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
+    p.add_argument('--save-head', type=Path, default=None,
+                   help='Also fit one ridge head on all training data (--extra-train with --train-only, else --data '
+                        'plus --extra-train) and save it as .npz for evaluate.py --kind progress')
     p.add_argument('--out', type=Path, default=None)
     args = p.parse_args()
     if args.train_only and not args.extra_train:
@@ -198,6 +208,13 @@ def main():
         ev = load(args.extra_train, args.extra_split)
         extra = (features(ev['ctx'][:, -1].astype(np.float32), ev['tgt'][:, :, -1].astype(np.float32)).reshape(-1, x_true.shape[-1]),
                  targets(ev).reshape(-1, 2))
+
+    if args.save_head:
+        xs, ys = (np.empty((0, x_true.shape[-1]), np.float32), np.empty((0, 2), np.float32)) if args.train_only \
+            else (x_true.reshape(-1, x_true.shape[-1]), y.reshape(-1, 2))
+        if extra is not None:
+            xs, ys = np.concatenate([xs, extra[0]]), np.concatenate([ys, extra[1]])
+        save_head(Ridge().fit(xs, ys), args.save_head)
 
     seeds = val['seed']
     oracle = np.array([np.lexsort((-ph, -c.astype(np.int64)))[0] for c, ph in zip(val['cnt'], val['phi'])])

@@ -69,7 +69,7 @@ def make_agent(kind, checkpoint, world_model, config):
             kwargs.setdefault('world_model', world_model)
         if kind == 'df':
             _worker[key] = LatentPolicyAgent(checkpoint, 'cuda', **kwargs)
-        elif kind == 'goal':
+        elif kind in ('goal', 'progress'):
             _worker[key] = GoalPlanningAgent(checkpoint, 'cuda', **kwargs)
         else:
             raise ValueError(kind)
@@ -101,6 +101,8 @@ def run_episode(job):
     if kind == 'goal':
         goal_frames, init_frame = scene_goal_frames(goals, seed)
         agent.reset(goal_frames, init_frame, episode_seed)
+    elif kind == 'progress':
+        agent.reset(None, None, episode_seed)
     else:
         agent.reset(episode_seed)
     task = TaskConfig(**task_kwargs)
@@ -171,7 +173,9 @@ def write_record(path, seed, sample_seed, latents, actions, **meta):
 
 
 def tag(config):
-    return '_'.join(f'{k}{v}' for k, v in sorted(config.items())) or 'default'
+    # Paths (e.g. progress_head) are shortened to their file stem so the tag stays a valid file name.
+    short = lambda v: Path(v).stem if isinstance(v, str) and '/' in v else v  # noqa: E731
+    return '_'.join(f'{k}{short(v)}' for k, v in sorted(config.items())) or 'default'
 
 
 def main():
@@ -179,7 +183,8 @@ def main():
     p.add_argument('checkpoints', nargs='+', type=Path)
     p.add_argument('--world-model', type=Path, default=None,
                    help="Optional world-model checkpoint path (overrides info['encoder'] in the policy checkpoint)")
-    p.add_argument('--kind', choices=('df', 'goal'), default='df')
+    p.add_argument('--kind', choices=('df', 'goal', 'progress'), default='df',
+                   help='progress: candidate planner ranked by a learned box-progress head (config key progress_head)')
     p.add_argument('--goals', type=Path, default=None, help='goals.npz from assignment.training.planning.goals (--kind goal)')
     p.add_argument('--configs', nargs='+', default=['{}'], help='JSON agent kwargs, e.g. {"generate": 16, "execute": 1}')
     p.add_argument('--split', default='val')
@@ -201,6 +206,8 @@ def main():
     args = p.parse_args()
     if args.kind == 'goal' and args.goals is None:
         p.error('--kind goal requires --goals')
+    if args.kind == 'progress' and not all('progress_head' in c for c in args.configs):
+        p.error('--kind progress needs "progress_head" in every --configs entry')
     if args.record and args.kind != 'df':
         p.error('--record supports --kind df only')
     from assignment.training.data.signals import scene_split

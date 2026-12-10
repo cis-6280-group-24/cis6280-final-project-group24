@@ -47,6 +47,23 @@ class ProgressCostEval(unittest.TestCase):
         p_true, _ = cross_val_predict('ridge', [np.ones(s, bool)], x, x, y, (xe, ye), train_only=True)
         self.assertLess(np.abs(p_true[..., 0]-x[..., d]).mean(), .05)
 
+    def test_saved_head_matches_agent_scoring(self):
+        import tempfile, torch
+        from scripts.progress_cost_eval import save_head
+        from assignment.training.planning.agent import progress_scores
+        rng = np.random.default_rng(2)
+        s, k, d = 40, 5, 4
+        now, final = rng.normal(size=(s, d)).astype(np.float32), rng.normal(size=(s, k, d)).astype(np.float32)
+        x = features(now, final)
+        y = np.stack([final[..., 0]+now[:, None, 1], final[..., 2]], -1).astype(np.float32)
+        head = Ridge().fit(x.reshape(-1, 2*d), y.reshape(-1, 2))
+        with tempfile.TemporaryDirectory() as tmp:
+            save_head(head, f'{tmp}/h.npz')
+            with np.load(f'{tmp}/h.npz') as f:
+                th = {key: torch.from_numpy(f[key]).float() for key in ('mu', 'sd', 'w', 'ym')}
+        got = progress_scores(th, torch.from_numpy(now[0]), torch.from_numpy(final[0])).numpy()
+        self.assertTrue(np.allclose(got, head.predict(x[0]), atol=1e-4))
+
     def test_bootstrap_ci_contains_mean(self):
         x, seeds = np.arange(20, dtype=float), np.repeat(np.arange(5), 4)
         r = bootstrap(x, seeds, n=200)

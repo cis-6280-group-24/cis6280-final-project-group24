@@ -77,6 +77,12 @@ class LatentPolicyAgent:
         return self.queue.pop(0)
 
 
+def progress_scores(head, z_now, final):
+    """Predicted [boxes, height] per candidate from a ridge head: z_now (D,), final (K, D) raw latents."""
+    x = torch.cat([z_now.expand_as(final), final], -1)
+    return ((x-head['mu'])/head['sd']) @ head['w'] + head['ym']
+
+
 class GoalPlanningAgent(LatentPolicyAgent):
     """Test-time planner that scores candidate policy chunks with the latent world model.
 
@@ -94,10 +100,16 @@ class GoalPlanningAgent(LatentPolicyAgent):
     Call reset(goal_frames, init_frame, seed) per episode and step(frame) every STRIDE steps.
     """
 
-    def __init__(self, policy_path, device='cuda', candidates=16, tau=.25, **kwargs):
+    def __init__(self, policy_path, device='cuda', candidates=16, tau=.25, progress_head=None, **kwargs):
         super().__init__(policy_path, device, **kwargs)
         self.candidates, self.tau = candidates, tau
         self.goals = None
+        # Optional learned box-progress cost (scripts/progress_cost_eval.py --save-head): when set, candidates
+        # are ranked by predicted boxes after the chunk instead of distance to the subgoal; goals become optional.
+        self.head = None
+        if progress_head is not None:
+            with np.load(progress_head) as f:
+                self.head = {k: torch.from_numpy(f[k]).float().to(device) for k in ('mu', 'sd', 'w', 'ym')}
 
     def reset(self, goal_frames=None, init_frame=None, seed=None):
         if goal_frames is not None and init_frame is None:
@@ -124,13 +136,13 @@ class GoalPlanningAgent(LatentPolicyAgent):
 
     @torch.no_grad()
     def step(self, frame):
-        if self.goals is None:
+        if self.goals is None and getattr(self, "head", None) is None:
             raise RuntimeError('Call agent.reset(goal_frames, init_frame) before step().')
         z = self._encode(frame[None])[0]
         ctx = self.encoder.cfg.context
         self.frames = (self.frames+[z])[-ctx:]
         self.history = (self.history+[(z-self.z_mean)/self.z_std])[-self.policy.cfg.context:]
-        goal = self.goals[self.goal_index(z)]
+        goal = self.goals[self.goal_index(z)] if self.goals is not None else None
         if not self.queue:
             pctx = [self.history[0]]*(self.policy.cfg.context-len(self.history))+self.history
             n = self.candidates
@@ -144,7 +156,10 @@ class GoalPlanningAgent(LatentPolicyAgent):
                 with self._autocast():
                     pred = self.encoder.rollout(torch.stack(self.frames)[None].expand(n, -1, -1),
                                                 self.encoder.action_encoder(acts), self.generate)
-                self.last_distance = (pred[:, -1].float()-goal).square().sum(-1)
+                if getattr(self, "head", None) is not None:
+                    self.last_distance = -progress_scores(self.head, z, pred[:, -1].float())[:, 0]
+                else:
+                    self.last_distance = (pred[:, -1].float()-goal).square().sum(-1)
                 best = int(self.last_distance.argmin())
             raw = np.clip(blocks[best, :self.execute].cpu().numpy()*self.a_std+self.a_mean, -1, 1)
             self.queue = list(raw.reshape(-1, STRIDE, RAW_ACTION_DIM))
