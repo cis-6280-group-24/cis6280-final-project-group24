@@ -1,5 +1,6 @@
 """LeWM and SMWM world models for the stacking frame cache."""
 from dataclasses import asdict, dataclass
+import math
 
 import numpy as np
 import torch
@@ -243,6 +244,16 @@ class JEPAConfig:
     sigreg_proj: int = 1024
     inverse_hidden: int = 256
     proprio_dim: int = 0          # >0: proprio token in the encoder plus a detached proprio probe on z
+    noise_cond: bool = False      # diffusion-forcing predictor: per-token noise level added to the conditioning
+    noise_pred_level: float = 0.  # noise level that rollout() assigns to self-predicted history tokens
+
+
+def level_embedding(level, dim=256, max_period=10000):
+    """Sinusoidal embedding of noise levels in [0, 1] (same form as the policy's timestep embedding)."""
+    half = dim//2
+    freqs = torch.exp(-math.log(max_period)*torch.arange(half, device=level.device, dtype=torch.float32)/half)
+    args = 1000*level.float()[..., None]*freqs
+    return torch.cat([args.cos(), args.sin()], -1)
 
 
 class StackJEPA(nn.Module):
@@ -265,6 +276,30 @@ class StackJEPA(nn.Module):
                                          nn.Linear(h, cfg.action_dim))
         self.register_buffer('pixel_mean', torch.tensor(IMAGENET_MEAN).view(1, 3, 1, 1))
         self.register_buffer('pixel_std', torch.tensor(IMAGENET_STD).view(1, 3, 1, 1))
+        if cfg.noise_cond:
+            # Zero-initialized output: a freshly added noise embedding leaves predictions unchanged.
+            self.noise_embed = nn.Sequential(nn.Linear(256, d), nn.SiLU(), nn.Linear(d, d))
+            nn.init.zeros_(self.noise_embed[-1].weight)
+            nn.init.zeros_(self.noise_embed[-1].bias)
+            # Per-dimension latent statistics that define the noise process (set from training data).
+            self.register_buffer('noise_mean', torch.zeros(d))
+            self.register_buffer('noise_std', torch.ones(d))
+
+    def add_noise(self, z, level, eps):
+        """Rectified-flow corruption in standardized latent space: (1-k) z_n + k eps, mapped back.
+
+        z, eps: (..., D); level: (...) in [0, 1]. Level 0 returns z, level 1 pure (rescaled) noise."""
+        k = level[..., None].to(z.dtype)
+        zn = (z-self.noise_mean)/self.noise_std
+        return ((1-k)*zn+k*eps)*self.noise_std+self.noise_mean
+
+    def rollout_levels(self, batch, real, steps, device):
+        """Noise levels for a rollout history: 0 for the `real` context tokens and cfg.noise_pred_level
+        for the `steps` predicted ones. None for models without noise conditioning."""
+        if not self.cfg.noise_cond:
+            return None
+        return torch.cat([torch.zeros(batch, real, device=device),
+                          torch.full((batch, steps), float(self.cfg.noise_pred_level), device=device)], 1)
 
     def encode(self, frames, proprio=None):
         """frames: uint8 (B, T, H, W, 3), proprio: normalized (B, T, P) -> (B, T, D)."""
@@ -274,8 +309,13 @@ class StackJEPA(nn.Module):
         p = proprio.flatten(0, 1) if self.cfg.proprio_dim else None
         return self.projector(self.encoder(x, p)).view(b, -1, self.cfg.dim)
 
-    def predict(self, emb, act_emb):
+    def predict(self, emb, act_emb, level=None):
+        """level: (B, T) noise levels of the input tokens, only used with cfg.noise_cond (default clean)."""
         b = emb.size(0)
+        if self.cfg.noise_cond:
+            if level is None:
+                level = torch.zeros(emb.shape[:2], device=emb.device)
+            act_emb = act_emb+self.noise_embed(level_embedding(level))
         return self.pred_proj(self.predictor(emb, act_emb).flatten(0, 1)).view(b, -1, self.cfg.dim)
 
     def forward(self, frames, actions, proprio=None):
@@ -313,12 +353,28 @@ class StackJEPA(nn.Module):
         """Autoregressive latent rollout. emb: (B, C, D) real context; act_emb covers C+steps-1 frames."""
         ctx = self.cfg.context
         hist = emb
+        levels = self.rollout_levels(emb.size(0), emb.size(1), steps, emb.device)
         for h in range(steps):
             window = hist[:, -ctx:]
             first = hist.size(1)-window.size(1)
-            pred = self.predict(window, act_emb[:, first:first+window.size(1)])[:, -1:]
+            level = None if levels is None else levels[:, first:first+window.size(1)]
+            pred = self.predict(window, act_emb[:, first:first+window.size(1)], level)[:, -1:]
             hist = torch.cat([hist, pred], 1)
         return hist[:, emb.size(1):]
+
+
+def with_noise_conditioning(model, mean, std, pred_level=0.):
+    """Copy of `model` with a (zero-initialized) noise-level embedding for diffusion-forcing training.
+
+    All existing weights are reused, so the copy predicts exactly like `model` until trained."""
+    cfg = JEPAConfig(**dict(asdict(model.cfg), noise_cond=True, noise_pred_level=float(pred_level)))
+    out = StackJEPA(cfg).to(next(model.parameters()).device)
+    missing, unexpected = out.load_state_dict(model.state_dict(), strict=False)
+    if unexpected or any(not k.startswith(('noise_embed.', 'noise_mean', 'noise_std')) for k in missing):
+        raise ValueError(f'unexpected state-dict mismatch: missing={missing} unexpected={unexpected}')
+    out.noise_mean.copy_(torch.as_tensor(mean, dtype=torch.float32))
+    out.noise_std.copy_(torch.as_tensor(std, dtype=torch.float32).clamp(min=1e-6))
+    return out
 
 
 def save_model(path, model, info):

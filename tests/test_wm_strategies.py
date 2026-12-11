@@ -1,0 +1,347 @@
+"""CPU tests for the world-model training strategies (tiny model, synthetic shards, no checkpoints)."""
+from dataclasses import asdict
+import json
+import math
+from pathlib import Path
+import tempfile
+import unittest
+
+import numpy as np
+import torch
+
+from assignment.training.training import evaluate_wm_strategies, train_wm_strategies
+from assignment.training.training.finetune_onpolicy import freeze_for_training, ranking_metrics, rollout
+from assignment.training.training.jepa import (
+    JEPAConfig, StackJEPA, load_model, save_model, with_noise_conditioning,
+)
+from assignment.training.training.wm_strategies import (
+    diffusion_forcing, mixed_rollout, sample_levels, schedule_value, scheduled_sampling, self_forcing,
+    strategy_loss, teacher_forcing,
+)
+
+C, D, A, H, B = 3, 48, 6, 5, 4
+IMAGE = (16, 32)
+TRAINABLE = ('predictor.', 'pred_proj.', 'action_encoder.', 'noise_embed.')
+
+
+def tiny_model(seed=0):
+    torch.manual_seed(seed)
+    cfg = JEPAConfig(method='smwm', context=C, image=IMAGE, patch=8, dim=D, action_dim=A, action_smoothed=8,
+                     sigreg_proj=8, inverse_hidden=8)
+    model = StackJEPA(cfg)
+    for block in model.predictor.blocks:  # AdaLN-zero gates start at 0 (identity blocks); open them
+        torch.nn.init.normal_(block.ada[-1].weight, std=.05)
+        torch.nn.init.normal_(block.ada[-1].bias, std=.5)
+    for m in model.modules():  # non-trivial BatchNorm statistics, as in a trained model
+        if isinstance(m, torch.nn.BatchNorm1d):
+            m.running_mean.normal_(0, .1)
+            m.running_var.uniform_(.5, 2)
+    return model.eval()
+
+
+def batch(seed=1, h=H):
+    g = torch.Generator().manual_seed(seed)
+    return (torch.randn(B, C, D, generator=g), torch.randn(B, C - 1 + h, A, generator=g),
+            torch.randn(B, h, D, generator=g))
+
+
+def close(a, b, tol=1e-5):
+    return torch.allclose(a, b, atol=tol, rtol=tol)
+
+
+class ScheduleTest(unittest.TestCase):
+    def test_linear_and_cosine_ramps(self):
+        self.assertEqual(schedule_value(0, 100, 'linear'), 0.)
+        self.assertAlmostEqual(schedule_value(50, 100, 'linear'), .5)
+        self.assertEqual(schedule_value(100, 100, 'linear'), 1.)
+        self.assertAlmostEqual(schedule_value(50, 100, 'cosine'), .5)
+        self.assertLess(schedule_value(25, 100, 'cosine'), schedule_value(25, 100, 'linear'))
+        self.assertGreater(schedule_value(75, 100, 'cosine'), schedule_value(75, 100, 'linear'))
+
+    def test_sigmoid_hits_endpoints_and_is_monotone(self):
+        values = [schedule_value(s, 100, 'sigmoid') for s in range(101)]
+        self.assertAlmostEqual(values[0], 0.)
+        self.assertAlmostEqual(values[50], .5)
+        self.assertAlmostEqual(values[-1], 1.)
+        self.assertTrue(all(b >= a for a, b in zip(values, values[1:])))
+
+    def test_window_bounds_and_constant(self):
+        kw = dict(start=.2, end=.6, p_min=.1, p_max=.9)
+        self.assertAlmostEqual(schedule_value(10, 100, 'linear', **kw), .1)
+        self.assertAlmostEqual(schedule_value(40, 100, 'linear', **kw), .5)
+        self.assertAlmostEqual(schedule_value(90, 100, 'cosine', **kw), .9)
+        self.assertEqual(schedule_value(0, 100, 'constant', p_max=.3), .3)
+        with self.assertRaises(ValueError):
+            schedule_value(0, 100, 'exponential')
+        with self.assertRaises(ValueError):
+            schedule_value(0, 100, 'linear', start=.5, end=.5)
+
+
+class StrategyTest(unittest.TestCase):
+    def setUp(self):
+        self.model = tiny_model()
+        self.ctx, self.acts, self.tgt = batch()
+
+    def run_mixed(self, use_pred, **kw):
+        return mixed_rollout(self.model, self.ctx, self.acts, self.tgt, use_pred, **kw)
+
+    def test_teacher_forcing_equals_ground_truth_rollout(self):
+        tf = teacher_forcing(self.model, self.ctx, self.acts, self.tgt)
+        self.assertEqual(tf.shape, (H,))
+        self.assertTrue(close(tf, self.run_mixed(torch.zeros(B, H, dtype=torch.bool))))
+
+    def test_self_forcing_reuses_finetune_rollout(self):
+        sf = self_forcing(self.model, self.ctx, self.acts, self.tgt)
+        ref = (rollout(self.model, self.ctx, self.acts, H, grad=True) - self.tgt).square().mean(-1).mean(0)
+        self.assertTrue(torch.equal(sf, ref))
+        self.assertTrue(close(sf, self.run_mixed(torch.ones(B, H, dtype=torch.bool))))
+
+    def test_scheduled_sampling_endpoints_and_mixture(self):
+        args = (self.model, self.ctx, self.acts, self.tgt)
+        self.assertTrue(close(scheduled_sampling(*args, 0.), teacher_forcing(*args)))
+        self.assertTrue(close(scheduled_sampling(*args, 1.), self_forcing(*args)))
+        mixed = scheduled_sampling(*args, .5, torch.Generator().manual_seed(3))
+        mask = torch.rand(B, H, generator=torch.Generator().manual_seed(3)) < .5
+        self.assertTrue(0 < mask.sum() < mask.numel())
+        self.assertTrue(close(mixed, self.run_mixed(mask)))
+
+    def test_conditioning_sources_differ(self):
+        """Teacher forcing conditions later steps on ground truth; self-forcing never does."""
+        tgt2 = self.tgt.clone()
+        tgt2[:, 1] += torch.randn(B, D, generator=torch.Generator().manual_seed(5))  # (a constant shift
+        # along all dims would be invisible: the predictor's LayerNorms remove it)
+        args = (self.model, self.ctx, self.acts)
+        tf, tf2 = teacher_forcing(*args, self.tgt), teacher_forcing(*args, tgt2)
+        sf, sf2 = self_forcing(*args, self.tgt), self_forcing(*args, tgt2)
+        self.assertTrue(close(tf[:1], tf2[:1]) and not close(tf[2:], tf2[2:]))
+        self.assertTrue(close(sf[[0, 2, 3, 4]], sf2[[0, 2, 3, 4]]) and not close(sf[1], sf2[1]))
+
+    def test_detach_stops_gradient_through_fed_back_predictions(self):
+        ctx = self.ctx.clone().requires_grad_()
+        loss = mixed_rollout(self.model, ctx, self.acts, self.tgt, torch.ones(B, H, dtype=torch.bool))[-1]
+        self.assertGreater(float(torch.autograd.grad(loss, ctx)[0].abs().sum()), 0)
+        loss = mixed_rollout(self.model, ctx, self.acts, self.tgt, torch.ones(B, H, dtype=torch.bool),
+                             detach=True)[-1]
+        grad = torch.autograd.grad(loss, ctx, allow_unused=True)[0]
+        self.assertTrue(grad is None or float(grad.abs().sum()) == 0)
+
+    def test_shape_checks(self):
+        with self.assertRaises(ValueError):
+            teacher_forcing(self.model, self.ctx[:, 1:], self.acts, self.tgt)
+        with self.assertRaises(ValueError):
+            self_forcing(self.model, self.ctx, self.acts[:, 1:], self.tgt)
+        with self.assertRaises(ValueError):
+            strategy_loss('beam', self.model, self.ctx, self.acts, self.tgt)
+
+
+class DiffusionForcingTest(unittest.TestCase):
+    def setUp(self):
+        self.base = tiny_model()
+        self.mean, self.std = torch.randn(D) * .1, torch.rand(D) + .5
+        self.model = with_noise_conditioning(self.base, self.mean, self.std, pred_level=.3).eval()
+        self.ctx, self.acts, self.tgt = batch()
+
+    def test_requires_noise_conditioning(self):
+        with self.assertRaises(ValueError):
+            diffusion_forcing(self.base, self.ctx, self.acts, self.tgt)
+
+    def test_fresh_noise_embedding_preserves_the_baseline(self):
+        act_emb = self.base.action_encoder(self.acts)
+        with torch.no_grad():
+            self.assertTrue(close(self.model.rollout(self.ctx, act_emb, H), self.base.rollout(self.ctx, act_emb, H)))
+
+    def test_zero_noise_equals_teacher_forcing(self):
+        df = diffusion_forcing(self.model, self.ctx, self.acts, self.tgt, torch.Generator().manual_seed(0),
+                               max_level=0.)
+        self.assertTrue(close(df, teacher_forcing(self.base, self.ctx, self.acts, self.tgt)))
+
+    def test_noise_changes_the_loss(self):
+        df = diffusion_forcing(self.model, self.ctx, self.acts, self.tgt, torch.Generator().manual_seed(0))
+        self.assertFalse(close(df, teacher_forcing(self.base, self.ctx, self.acts, self.tgt)))
+
+    def test_add_noise_endpoints(self):
+        z, eps = torch.randn(B, C, D), torch.randn(B, C, D)
+        self.assertTrue(close(self.model.add_noise(z, torch.zeros(B, C), eps), z))
+        self.assertTrue(close(self.model.add_noise(z, torch.ones(B, C), eps), self.mean + self.std * eps))
+
+    def test_levels_are_independent_per_token(self):
+        k = sample_levels((64, 18), 'cpu', torch.Generator().manual_seed(0), max_level=.8)
+        self.assertTrue(float(k.min()) >= 0 and float(k.max()) <= .8)
+        self.assertGreater(float(k.std(1).min()), 0)  # varies along time within every sequence
+        k = sample_levels((64, 18), 'cpu', torch.Generator().manual_seed(0), clean_prob=.5)
+        self.assertTrue(.3 < float((k == 0).float().mean()) < .7)
+
+    def test_level_conditioning_is_used_after_training(self):
+        torch.nn.init.normal_(self.model.noise_embed[-1].weight)
+        act_emb = self.model.action_encoder(self.acts[:, :C])
+        clean = self.model.predict(self.ctx, act_emb)
+        noisy = self.model.predict(self.ctx, act_emb, torch.full((B, C), .5))
+        self.assertFalse(close(clean, noisy))
+        self.assertTrue(close(clean, self.model.predict(self.ctx, act_emb, torch.zeros(B, C))))
+
+    def test_rollout_tags_predicted_tokens(self):
+        seen, predict = [], self.model.predict
+
+        def spy(emb, act_emb, level=None):
+            seen.append(level[0].tolist())
+            return predict(emb, act_emb, level)
+        self.model.predict = spy
+        with torch.no_grad():
+            self.model.rollout(self.ctx, self.model.action_encoder(self.acts), 4)
+            rollout(self.model, self.ctx, self.acts[:, :C + 3], 4)
+        expect = [[0, 0, 0], [0, 0, .3], [0, .3, .3], [.3, .3, .3]]
+        for got in (seen[:4], seen[4:]):
+            self.assertTrue(np.allclose(got, expect))
+
+
+class ModelTest(unittest.TestCase):
+    def test_checkpoints_round_trip_and_old_configs_load(self):
+        model = with_noise_conditioning(tiny_model(), torch.zeros(D), torch.ones(D), .2)
+        torch.nn.init.normal_(model.noise_embed[-1].weight)
+        ctx, acts, _ = batch()
+        with tempfile.TemporaryDirectory() as tmp:
+            save_model(Path(tmp) / 'df.pt', model, dict(step=1))
+            loaded, info = load_model(Path(tmp) / 'df.pt')
+            self.assertEqual(info, dict(step=1))
+            self.assertEqual(loaded.cfg.noise_pred_level, .2)
+            act_emb = model.action_encoder(acts)
+            with torch.no_grad():
+                self.assertTrue(close(loaded.rollout(ctx, act_emb, 3), model.eval().rollout(ctx, act_emb, 3)))
+            base = tiny_model()
+            cfg = asdict(base.cfg)
+            del cfg['noise_cond'], cfg['noise_pred_level']  # a checkpoint written before this change
+            torch.save(dict(state_dict=base.state_dict(), config=cfg, info={}), Path(tmp) / 'old.pt')
+            old, _ = load_model(Path(tmp) / 'old.pt')
+            self.assertFalse(old.cfg.noise_cond)
+            self.assertFalse(hasattr(old, 'noise_embed'))
+
+    def test_only_predictor_side_is_trained(self):
+        for name in ('teacher', 'self', 'scheduled', 'diffusion'):
+            with self.subTest(strategy=name):
+                model = tiny_model()
+                if name == 'diffusion':
+                    model = with_noise_conditioning(model, torch.zeros(D), torch.ones(D))
+                freeze_for_training(model)
+                ctx, acts, tgt = batch()
+                strategy_loss(name, model, ctx, acts, tgt, prob=.5, generator=torch.Generator().manual_seed(0)
+                              ).mean().backward()
+                for n, q in model.named_parameters():
+                    self.assertEqual(q.requires_grad, n.startswith(TRAINABLE), n)
+                    if not q.requires_grad:
+                        self.assertIsNone(q.grad, n)
+                self.assertGreater(float(model.predictor.blocks[0].attn.qkv.weight.grad.abs().sum()), 0)
+                self.assertFalse(model.encoder.training or model.projector.training)
+
+
+class RankingMetricTest(unittest.TestCase):
+    def test_perfect_reversed_and_ties(self):
+        true = torch.tensor([[1., 2., 3., 4.], [4., 1., 3., 2.]])
+        perfect = ranking_metrics(true * 10, true)
+        self.assertEqual((perfect['agree'], perfect['regret'], perfect['pairwise']), (1., 0., 1.))
+        rev = ranking_metrics(-true, true)
+        self.assertEqual((rev['agree'], rev['pairwise']), (0., 0.))
+        self.assertGreater(rev['regret'], 0)
+        tied = ranking_metrics(torch.tensor([[0., 1., 2.]]), torch.tensor([[1., 1., 2.]]))
+        self.assertEqual(tied['pairwise'], 1.)  # the tied true pair is excluded
+
+
+class CollectionPolicyContextTest(unittest.TestCase):
+    """On-policy collection must feed a C-frame policy the same history as the planning agent."""
+
+    def test_padding_and_single_frame_equivalence(self):
+        from assignment.training.data.collect_onpolicy import policy_context
+        z = [torch.full((D,), float(i)) for i in range(4)]
+        self.assertTrue(torch.equal(policy_context(z[:1], 3), torch.stack([z[0]] * 3)))
+        self.assertTrue(torch.equal(policy_context(z[:2], 3), torch.stack([z[0], z[0], z[1]])))
+        self.assertTrue(torch.equal(policy_context(z[1:4], 3), torch.stack(z[1:4])))
+        self.assertTrue(torch.equal(policy_context(z[3:], 1)[None], z[3][None, None]))  # released 1-frame policy
+
+
+def write_dataset(root, states=6, k=3, h=4):
+    rng = np.random.default_rng(0)
+
+    def shard(split, seeds):
+        n = len(seeds)
+        np.savez(root / f'{split}-r000-00000.npz', seed=np.asarray(seeds, np.int32), step=np.zeros(n, np.int32),
+                 goal=np.asarray([i % 2 for i in range(n)], np.int16),
+                 past=rng.normal(size=(n, C - 1, A)).astype(np.float16),
+                 chunks=rng.normal(size=(n, k, h, A)).astype(np.float16),
+                 ctx=rng.normal(size=(n, C, D)).astype(np.float16),
+                 tgt=rng.normal(size=(n, k, h, D)).astype(np.float16))
+    shard('train', list(range(100, 100 + states)))
+    shard('val', [1, 2, 1, 2])
+    np.savez(root / 'goals.npz', seeds=np.asarray([1, 2]), sub_count=np.asarray([2, 2]),
+             sub_frames=rng.integers(0, 255, size=(2, 2, *IMAGE, 3), dtype=np.uint8))
+    save_model(root / 'init.pt', tiny_model(), dict(source='synthetic'))
+
+
+class TrainCLITest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        write_dataset(self.root)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def train(self, out, strategy, *extra):
+        r = self.root
+        train_wm_strategies.main(['--strategy', strategy, '--data', str(r), '--init', str(r / 'init.pt'),
+                                  '--goals', str(r / 'goals.npz'), '--out', str(r / out), '--device', 'cpu',
+                                  '--steps', '4', '--batch', '3', '--warmup', '2', '--horizon', '3',
+                                  '--log-every', '1', '--eval-every', '2', '--save-every', '1', *extra])
+
+    def test_resume_reproduces_an_uninterrupted_run(self):
+        for strategy in ('teacher', 'self', 'scheduled', 'diffusion'):
+            with self.subTest(strategy=strategy):
+                extra = ['--ss-schedule', 'cosine'] if strategy == 'scheduled' else []
+                self.train(f'{strategy}-full', strategy, *extra)
+                self.train(f'{strategy}-split', strategy, *extra, '--stop-at', '2')
+                self.assertFalse((self.root / f'{strategy}-split' / 'final.pt').exists())
+                self.train(f'{strategy}-split', strategy, *extra, '--resume')
+                a = torch.load(self.root / f'{strategy}-full' / 'final.pt', weights_only=False)
+                b = torch.load(self.root / f'{strategy}-split' / 'final.pt', weights_only=False)
+                self.assertEqual(a['config'], b['config'])
+                for key in a['state_dict']:
+                    self.assertTrue(torch.equal(a['state_dict'][key], b['state_dict'][key]), key)
+                self.assertTrue((self.root / f'{strategy}-split' / 'run-resume000002.json').exists())
+                run = json.loads((self.root / f'{strategy}-full' / 'run.json').read_text())
+                self.assertEqual(run['run']['strategy'], strategy)
+                self.assertEqual(run['config']['noise_cond'], strategy == 'diffusion')
+                rows = [json.loads(x) for x in (self.root / f"{strategy}-full" / "train-log.jsonl").read_text().splitlines()]
+                evals = [x['eval'] for x in rows if 'eval' in x]
+                self.assertEqual(len(evals), 3)  # steps 0, 2, 4
+                self.assertEqual(len(evals[-1]['per_step']), 4)  # full recorded horizon
+                probs = [x['prob'] for x in rows if 'prob' in x]
+                if strategy == 'scheduled':
+                    self.assertEqual(probs, [schedule_value(s, 4, 'cosine') for s in range(4)])
+
+    def test_safety_checks(self):
+        self.train('run', 'teacher', '--stop-at', '1')
+        with self.assertRaises(SystemExit):
+            self.train('run', 'teacher')  # existing last.pt without --resume
+        with self.assertRaises(SystemExit):
+            self.train('run', 'teacher', '--resume', '--lr', '1e-3')  # different run settings
+        with self.assertRaises(SystemExit):
+            self.train('other', 'teacher', '--horizon', '9')
+
+    def test_evaluation_cli_compares_baseline_and_variants(self):
+        self.train('df', 'diffusion', '--df-pred-level', '.1')
+        r = self.root
+        evaluate_wm_strategies.main(['--data', str(r), '--goals', str(r / 'goals.npz'), '--device', 'cpu',
+                                     '--model', f'baseline={r / "init.pt"}', '--model', f'df={r / "df" / "final.pt"}',
+                                     '--pred-level', '0', '--pred-level', '.2', '--out', str(r / 'eval.json')])
+        res = json.loads((r / 'eval.json').read_text())['results']
+        self.assertEqual(set(res), {'baseline', 'df@0', 'df@0.2'})
+        self.assertEqual(res['df@0.2']['strategy'], 'diffusion')
+        for row in res.values():
+            self.assertEqual(len(row['per_step']), 4)
+            self.assertTrue(all(math.isfinite(row[k]) for k in ('h1', 'final', 'agree', 'pairwise', 'regret')))
+        self.assertTrue((r / 'eval.md').exists())
+        with self.assertRaises(SystemExit):
+            evaluate_wm_strategies.main(['--data', str(r), '--goals', str(r / 'goals.npz'), '--device', 'cpu',
+                                         '--model', f'baseline={r / "init.pt"}', '--out', str(r / 'eval.json')])
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -48,6 +48,7 @@ def rollout(model, ctx, acts, steps, grad=False):
     """Autoregressive rollout, differentiable when grad=True. ctx (B,C,D), acts (B,C+steps-1,A)."""
     c = model.cfg.context
     dtype = amp_dtype(training=grad)
+    levels = model.rollout_levels(ctx.size(0), ctx.size(1), steps, ctx.device)  # None unless noise-conditioned
     with torch.set_grad_enabled(grad):
         with autocast(dtype):
             act_emb = model.action_encoder(acts)
@@ -55,8 +56,9 @@ def rollout(model, ctx, acts, steps, grad=False):
         for _ in range(steps):
             window = hist[:, -c:]
             first = hist.size(1) - window.size(1)
+            level = None if levels is None else levels[:, first:first + window.size(1)]
             with autocast(dtype):
-                pred = model.predict(window, act_emb[:, first:first + window.size(1)])[:, -1:]
+                pred = model.predict(window, act_emb[:, first:first + window.size(1)], level)[:, -1:]
             preds.append(pred.float())
             hist = torch.cat([hist, preds[-1]], 1)
     return torch.cat(preds, 1)
@@ -64,7 +66,7 @@ def rollout(model, ctx, acts, steps, grad=False):
 
 def freeze_for_training(model):
     for name, param in model.named_parameters():
-        param.requires_grad_(name.startswith(('predictor.', 'pred_proj.', 'action_encoder.')))
+        param.requires_grad_(name.startswith(('predictor.', 'pred_proj.', 'action_encoder.', 'noise_embed.')))
     model.eval()
     model.predictor.train()
     model.action_encoder.train()
@@ -103,11 +105,31 @@ def evaluate(model, val, goal, true, device, chunk=256):
         finals.append(pred[:, :, -1])
         err.append((pred - tgt).square().mean(-1).flatten(0, 1))
     final, err = torch.cat(finals), torch.cat(err)
-    pick = (final - goal[:, None]).square().sum(-1).argmin(1)
+    per_step = err.mean(0)
+    out = dict(h1=float(per_step[0]), h4=float(per_step[min(3, len(per_step) - 1)]), h16=float(per_step[-1]))
+    out.update(ranking_metrics((final - goal[:, None]).square().sum(-1), true))
+    out.update(per_step=[round(float(e), 6) for e in per_step], final=float(per_step[-1]),
+               mean=float(per_step.mean()))
+    return out
+
+
+def ranking_metrics(pred_cost, true):
+    """Candidate-ranking metrics for (S, K) predicted and true costs (lower is better).
+
+    agree:    top-1 accuracy, the predicted best candidate is the truly best one
+    regret:   true cost of the predicted pick minus the best true cost, in units of the
+              state's true-cost std (0 = perfect pick)
+    pairwise: fraction of candidate pairs with distinct true costs that the predicted costs order
+              correctly (0.5 = chance, 1 = identical ranking)"""
+    pick = pred_cost.argmin(1)
     agree = float((pick == true.argmin(1)).float().mean())
     regret = float(((true.gather(1, pick[:, None])[:, 0] - true.min(1).values) / (true.std(1) + 1e-8)).mean())
-    return dict(h1=float(err[:, 0].mean()), h4=float(err[:, 3].mean()), h16=float(err[:, -1].mean()),
-                agree=round(agree, 4), regret=round(regret, 4))
+    dt = true[:, :, None] - true[:, None]
+    dp = pred_cost[:, :, None] - pred_cost[:, None]
+    upper = torch.ones_like(dt[0], dtype=torch.bool).triu(1)
+    valid = (dt != 0) & upper
+    pairwise = float(((dt * dp > 0) & valid).sum() / valid.sum().clamp(min=1))
+    return dict(agree=round(agree, 4), regret=round(regret, 4), pairwise=round(pairwise, 4))
 
 
 class Train:

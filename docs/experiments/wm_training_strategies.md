@@ -1,0 +1,282 @@
+# World-model training strategies: teacher forcing, self-forcing, scheduled sampling, diffusion forcing
+
+This study compares four ways of training the StackJEPA predictor and measures how each affects
+autoregressive prediction accuracy and candidate ranking for planning. Everything here is
+infrastructure. No training run, data collection, or simulator benchmark has been launched.
+
+| File | Role |
+|---|---|
+| `assignment/training/training/wm_strategies.py` | The four losses and the sampling schedules |
+| `assignment/training/training/train_wm_strategies.py` | Training CLI: `--strategy`, checkpointing and `--resume` |
+| `assignment/training/training/evaluate_wm_strategies.py` | Scores baselines and variants on the same validation states |
+| `assignment/training/training/jepa.py` | Optional noise-level conditioning for diffusion forcing (off by default) |
+| `assignment/training/training/finetune_onpolicy.py` | Shared rollout and metrics (adds `pairwise`, `per_step`, `final`, `mean`) |
+| `assignment/training/data/collect_onpolicy.py` | Now gives multi-frame policies their full history, plus `--noise-scale` |
+| `tests/test_wm_strategies.py` | 24 CPU unit tests |
+
+## Shared setup
+
+Every strategy starts from the same checkpoint (normally `smwm-c3/pretrain.pt`) and trains the
+same parameters on the same data.
+
+- **Trained:** the predictor, its output projection (BatchNorm kept in eval mode) and the action
+  encoder. For diffusion forcing, also a new noise-level embedding that starts at zero.
+- **Frozen:** the image encoder and projector. The latent space therefore doesn't change, so the
+  released policy, the three-frame policy from PR #7, the pre-encoded latents and all subgoal
+  latents remain valid. The policy is never loaded during training.
+- **Data:** the Stage 4 on-policy shards (`onpolicy-smwm-c3`, or ones collected with
+  `collect_onpolicy`). One sample contains:
+  - the real context latents $z_0,\dots,z_{C-1}$ ($C = 3$),
+  - the $C-1$ action blocks executed between them,
+  - one candidate chunk of action blocks $a_{C-1},\dots,a_{C+H-2}$,
+  - the true latents $z_C,\dots,z_{C+H-1}$ reached by executing that chunk ($H = 16$).
+
+The predictor $f_\theta$ reads a window of $C$ input tokens and their action blocks and predicts
+the next latent. Write $x_j$ for the token at sequence position $j$; the strategies differ only in
+what $x_j$ is. The first $C$ inputs are the real context, so $x_j = z_j$ for $j < C$. Step $h$
+predicts
+
+$$\hat z_{C+h} = f_\theta\big(x_{h:h+C},\ a_{h:h+C}\big), \qquad h = 0,\dots,H-1,$$
+
+and every strategy reports the vector of per-step losses
+
+$$\ell_h = \tfrac1{BD}\textstyle\sum_{b}\lVert \hat z_{C+h} - z_{C+h}\rVert^2 .$$
+
+The training loss is $\frac1H\sum_h \ell_h$. Only the definition of the inputs $x_j$ for $j \ge C$
+changes between strategies.
+
+## The four strategies
+
+### Teacher forcing (`--strategy teacher`)
+
+$$x_j = z_j .$$
+
+Every window holds ground truth, so all $H$ steps run as one batched predictor call over $B\cdot H$
+windows, built with `unfold`. Gradients only pass through one-step predictions. This is the
+pretraining objective from Stage 2 applied to on-policy chunks. Its weakness is exposure bias: at
+inference the model conditions on its own predictions, a distribution it never saw in training.
+
+### Self-forcing (`--strategy self`)
+
+$$x_j = \hat z_j \quad (j \ge C), \qquad \text{gradients flow through the whole chain } \hat z_{C}\to\dots\to\hat z_{C+H-1}.$$
+
+Training matches the open-loop rollout the planner runs. This is exactly the existing Stage 4
+objective: the strategy calls `finetune_onpolicy.rollout(..., grad=True)` unchanged, and a test
+asserts bit-equality. With the default settings it is the same objective and the same
+hyperparameters that produced the released `smwm-c3/model.pt`. It costs $H$ sequential predictor
+calls plus backpropagation through the full chain.
+
+### Scheduled sampling (`--strategy scheduled`)
+
+$$x_j = m_j\,\hat z_j + (1-m_j)\,z_j, \qquad m_j \sim \text{Bernoulli}\big(p(s)\big) \text{ i.i.d. per sample and step}.$$
+
+The probability $p(s)$ of feeding the model its own prediction increases over training. Let the
+ramp run from fraction `--ss-start` to fraction `--ss-end` of the run, and let
+$r \in [0,1]$ be the clipped progress through that ramp. Then
+$p = p_{\min} + (p_{\max}-p_{\min})\,g(r)$, with:
+
+| `--ss-schedule` | $g(r)$ |
+|---|---|
+| `linear` | $r$ |
+| `cosine` | $\tfrac12(1-\cos\pi r)$: slow at both ends |
+| `sigmoid` | logistic $\sigma(10(r-\tfrac12))$, rescaled to hit 0 and 1 exactly. This is Bengio et al.'s inverse-sigmoid decay, written as the probability of using the model. |
+| `constant` | $p = p_{\max}$ throughout |
+
+$p_{\min}$ and $p_{\max}$ are set with `--ss-min` and `--ss-max`. The step used is the global
+step, so a resumed run continues the schedule exactly.
+
+**Design decision on gradients.** By default, gradients flow through the predictions that get fed
+back. This makes the method interpolate exactly between the other two: at $p = 0$ it equals
+teacher forcing, and at $p = 1$ it equals self-forcing. Tests check both endpoints and a
+mixed mask. `--ss-detach` gives classic scheduled sampling, where fed-back predictions are
+treated as constants.
+
+### Diffusion forcing (`--strategy diffusion`)
+
+In the course, diffusion forcing trains a causal sequence model in which **every token has its own
+independent noise level**. The policy in `policy.py` applies it to action tokens. Here it is
+applied to the predictor's **latent** tokens:
+
+$$k_j \sim \mathcal U(0, k_{\max}) \text{ i.i.d. over } j \text{ and samples (a token is clean with probability } p_{\text{clean}}),$$
+$$x_j = \mu + \sigma \odot \big((1-k_j)\,\tfrac{z_j-\mu}{\sigma} + k_j\,\varepsilon_j\big), \qquad \varepsilon_j \sim \mathcal N(0, I).$$
+
+- The corruption is the same rectified-flow interpolation the policy uses, done in standardized
+  latent space. $\mu$ and $\sigma$ are per-dimension statistics of the training context latents,
+  saved as buffers in the checkpoint.
+- All input tokens are corrupted independently, including the real context.
+- The predictor is told each token's level. A sinusoidal embedding of $k_j$ goes through a small
+  MLP and is added to that token's AdaLN action conditioning.
+- The target is still the clean next latent $z_{C+h}$.
+- Training is parallel, so it costs about the same as teacher forcing.
+
+At rollout time, real context tokens get $k = 0$. Tokens the model generated itself get
+$k = k_{\text{pred}}$ (`--df-pred-level`, stored in the checkpoint). This is diffusion forcing's
+stabilization trick: telling the model its own outputs are "slightly noisy" so it trusts them
+less. `evaluate_wm_strategies --pred-level` sweeps $k_{\text{pred}}$ without retraining.
+
+**Why this approach.** Exposure bias happens because training inputs are clean while inference
+inputs carry the model's own errors. Self-forcing and scheduled sampling fix this by feeding back
+the model's actual errors, which requires slow sequential rollouts. Diffusion forcing instead
+substitutes a Gaussian corruption whose size the model is told. That keeps training parallel and
+teaches the model how much to rely on each history token.
+
+**Decisions and limits:**
+
+- **The noise embedding starts at zero.** A model converted with `jepa.with_noise_conditioning`
+  predicts exactly like its parent until it's trained. Diffusion forcing therefore starts from the
+  same function as the other strategies. A test checks this.
+- **The predictor stays a deterministic regressor.** Full diffusion forcing would also noise the
+  target token and train a denoiser, which turns the world model into a sampler. Every rollout step
+  would then need several denoising iterations, and the planner would have to score expected
+  costs. That changes the planner interface and the compute budget, so it is left as an extension.
+  As implemented, this variant takes the noised, level-aware history of diffusion forcing, not its
+  generative target.
+- **One level for all generated tokens.** Inference tags every generated token with the same
+  constant $k_{\text{pred}}$. A pyramid schedule, where $k$ grows with rollout depth, would be a
+  natural follow-up.
+- **Compatibility.** `JEPAConfig` gains `noise_cond=False` and `noise_pred_level=0.0`. Older
+  checkpoints load unchanged and behave as before. On the released checkpoint, `rollout` was
+  verified bit-identical to `main`. Diffusion-forcing checkpoints go through the same
+  `predict`/`rollout` calls, so the planners in `planning/agent.py` can use them unchanged.
+
+## Comparability
+
+| | teacher | self | scheduled | diffusion |
+|---|---|---|---|---|
+| Predictor calls per step | 1 (B·H windows) | H sequential | H sequential (1 when p = 0) | 1 (B·H windows) |
+| Backprop through the rollout | no | yes | where predictions are fed back | no |
+| Extra trainable parameters | – | – | – | noise embedding (~0.1M) |
+
+Settings shared by every strategy: data shards, `--init`, `--batch 256`, `--lr 1e-4` (AdamW,
+weight decay 1e-3, 1,000-step warmup then cosine decay), `--horizon 16`, `--steps 60000`, gradient
+clipping at 1.0, and `--seed`.
+
+The runs therefore see the **same number of samples, not the same compute**. `sec_per_step` is
+logged so the comparison can report wall time. To compare at equal compute, change `--steps` for
+every method. That also changes the learning-rate schedule, so treat it as a separate study.
+
+Every run's settings are written to `run.json`, including the exact list of shard files. Training
+reads the shards once and never reloads them, so all methods see an identical dataset.
+
+## Metrics
+
+Run `finetune_onpolicy.evaluate`, which `evaluate_wm_strategies` calls, on the validation shards.
+Each validation state rolls out every candidate chunk open loop for the full recorded horizon (16
+blocks), whatever `--horizon` training used.
+
+| Key | Meaning |
+|---|---|
+| `per_step`, `h1`, `h4`, `h16` | Latent MSE at each rollout step |
+| `final` | MSE at the last step (same as `h16` at the default horizon) |
+| `mean` | MSE averaged over steps |
+| `agree` | Top-1 ranking accuracy: does the candidate whose predicted final latent is closest to the subgoal match the truly closest one? |
+| `pairwise` | Fraction of candidate pairs ordered the same way by predicted and true subgoal distance. Pairs with tied true distances are excluded; 0.5 is chance. |
+| `regret` | True distance of the predicted pick minus the best true distance, divided by the state's standard deviation of true distances |
+
+The existing keys `h1`, `h4`, `h16`, `agree` and `regret` are unchanged, so Stage 4 logs remain
+comparable.
+
+## Checkpoints and resuming
+
+Each run writes these files to `--out`:
+
+| File | Contents |
+|---|---|
+| `run.json` | Resolved settings (`run-resume<step>.json` on resume) |
+| `train-log.jsonl` | Training rows (`loss`, `h1`, `hlast`, `grad`, `prob`, `lr`, `sec_per_step`) and evaluation rows |
+| `last.pt` | Model, optimizer, scheduler, data and strategy RNG states, global torch/CUDA RNG, best score. Written every `--save-every` steps and at `--stop-at`. |
+| `latest.pt` | Model at the latest evaluation |
+| `model.pt` | Model with the best validation regret |
+| `final.pt` | Model at the last step |
+
+`latest.pt`, `model.pt` and `final.pt` use the `load_model` format, so the planners and
+`evaluate_wm_strategies` can load them directly.
+
+**Resuming:**
+
+- `--resume` continues from `last.pt`. It refuses if any setting that defines the run differs
+  (`RUN_KEYS`) or if the model configuration differs.
+- `--stop-at N` ends one invocation at step N, which lets you split a long run into chunks.
+- Without `--resume`, an existing `last.pt` stops the run rather than overwriting it.
+- On CPU, a split-and-resumed run reproduces an uninterrupted run bit for bit, for every strategy
+  (tested). On GPU, non-deterministic kernels can cause tiny differences.
+
+**Model selection.** `model.pt` is chosen using the same validation states that are reported, so
+its scores are optimistically biased. Compare strategies using **`final.pt`**. Use `model.pt` only
+with a held-out split of scenes that wasn't used for selection.
+
+## Commands
+
+The study needs `checkpoints/jepa/smwm-c3/pretrain.pt` and `dataset/onpolicy-smwm-c3/` from the
+course Hugging Face repositories; the Stage 4 section of `assignment/training/README.md` explains
+how to get them. Neither is downloaded on this machine yet.
+
+**Train.** Run from the repository root. Only `--strategy` and its own options differ between
+runs:
+
+```bash
+COMMON="--data dataset/onpolicy-smwm-c3 --init checkpoints/jepa/smwm-c3/pretrain.pt \
+  --goals dataset/goals/scripted-val300-every80/goals.npz --steps 60000 --batch 256 --lr 1e-4 \
+  --horizon 16 --seed 0"
+M=assignment.training.training.train_wm_strategies
+
+python -m $M --strategy teacher   $COMMON --out runs/wm/teacher
+python -m $M --strategy self      $COMMON --out runs/wm/self
+python -m $M --strategy scheduled $COMMON --out runs/wm/scheduled-linear --ss-schedule linear
+python -m $M --strategy scheduled $COMMON --out runs/wm/scheduled-cosine --ss-schedule cosine
+python -m $M --strategy diffusion $COMMON --out runs/wm/diffusion --df-max-level 1.0 --df-pred-level 0.1
+```
+
+**Interrupt and continue.** Add `--resume` to the same command:
+
+```bash
+python -m $M --strategy self $COMMON --out runs/wm/self --resume
+```
+
+**Evaluate.** Score the baselines and all variants on the same validation states. Results are
+never overwritten.
+
+```bash
+python -m assignment.training.training.evaluate_wm_strategies \
+  --data dataset/onpolicy-smwm-c3 --goals dataset/goals/scripted-val300-every80/goals.npz \
+  --model pretrain=checkpoints/jepa/smwm-c3/pretrain.pt \
+  --model released=checkpoints/jepa/smwm-c3/model.pt \
+  --model teacher=runs/wm/teacher/final.pt --model self=runs/wm/self/final.pt \
+  --model ss-linear=runs/wm/scheduled-linear/final.pt --model ss-cosine=runs/wm/scheduled-cosine/final.pt \
+  --model diffusion=runs/wm/diffusion/final.pt --pred-level 0 --pred-level 0.1 --pred-level 0.2 \
+  --out runs/wm/eval-final.json
+```
+
+**Test on the planner.** Pass a trained world model to the existing planner runner as its world
+model. For example, `GoalPlanningAgent(..., world_model='runs/wm/diffusion/final.pt')` keeps the
+three-frame policy and swaps only the predictor.
+
+**Unit tests:**
+
+```bash
+python -m unittest tests.test_wm_strategies -v
+```
+
+## On-policy data and the three-frame policy
+
+The released `onpolicy-smwm-c3` shards were collected with the released **single-frame** policy.
+Because the encoder is frozen, they are valid training data for every strategy here. But they
+don't follow the state distribution of the PR #7 three-frame policy that the planners now use.
+
+`collect_onpolicy.py` used to always give the policy just the current frame, which is wrong for a
+three-frame policy. It now builds the same padded history as `LatentPolicyAgent.step`. For
+single-frame policies the behavior is identical, and a test checks this. It also accepts
+`--noise-scale` (0.5 in the s4a planner runs).
+
+For a final study matched to the planner, collect fresh shards with the three-frame policy (this
+needs the simulator and was deliberately not run):
+
+```bash
+python -m assignment.training.data.collect_onpolicy \
+  --policy assignment/training/shared_data/step-010000.pt \
+  --world-model checkpoints/jepa/smwm-c3/model.pt --noise-scale 0.5 \
+  --goals dataset/goals/scripted-val300-every80/goals.npz \
+  --out dataset/onpolicy-c3policy --workers 16 --val-workers 2 --train-scenes 4000
+```
+
+Then pass `--data dataset/onpolicy-c3policy` to every training and evaluation command.
