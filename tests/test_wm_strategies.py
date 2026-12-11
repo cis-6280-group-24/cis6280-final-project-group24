@@ -365,6 +365,25 @@ def write_dataset(root, states=6, k=3, h=4, train_seeds=None):
     save_model(root / 'init.pt', tiny_model(), dict(source='synthetic'))
 
 
+class CpuStoreTest(unittest.TestCase):
+    """--data-device cpu (pinned host shards, per-batch copy) must yield exactly the batches of the
+    GPU-resident store for the same generator. Skipped without CUDA."""
+
+    @unittest.skipUnless(torch.cuda.is_available(), 'needs CUDA')
+    def test_cpu_store_matches_gpu_store(self):
+        from assignment.training.training.finetune_onpolicy import Train
+        from assignment.training.training.wm_strategies import sample_candidates
+        with tempfile.TemporaryDirectory() as tmp:
+            write_dataset(Path(tmp))
+            gpu, cpu = Train(Path(tmp), 'cuda'), Train(Path(tmp), 'cuda', 'cpu')
+            self.assertEqual(cpu.ctx.device.type, 'cpu')
+            ga, gb = (torch.Generator('cuda').manual_seed(0) for _ in range(2))
+            for x, y in zip(gpu.sample(5, ga) + sample_candidates(gpu, 3, 4, ga),
+                            cpu.sample(5, gb) + sample_candidates(cpu, 3, 4, gb)):
+                self.assertEqual(y.device.type, 'cuda')
+                self.assertTrue(torch.equal(x, y))
+
+
 class TrainCLITest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

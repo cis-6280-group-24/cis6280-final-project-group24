@@ -96,6 +96,9 @@ def build_parser():
     p.add_argument('--resume', action='store_true', help='Continue from <out>/last.pt')
     p.add_argument('--stop-at', type=int, default=None, help='End this invocation at step N (resume later)')
     p.add_argument('--device', default='cuda')
+    p.add_argument('--data-device', choices=('gpu', 'cpu'), default='gpu',
+                   help='Where the train shards live: gpu (fastest) or cpu (pinned host memory, one batch copied '
+                        'per step; for small GPUs). Batches and results are identical for the same seed')
     p.add_argument('--precision', choices=PRECISIONS, default='auto',
                    help='auto: bfloat16 autocast on GPUs with native bf16 (the existing behaviour), float32 '
                         'master weights and optimizer; fp32: no autocast (reference / debugging)')
@@ -232,7 +235,7 @@ def main(argv=None):
     torch.manual_seed(args.seed)
 
     model, info = load_model(args.init, device)
-    train = Train(args.data, device)
+    train = Train(args.data, device, 'cpu' if args.data_device == 'cpu' else None)
     if not train.n:
         raise SystemExit(f'no readable train-*.npz shards in {args.data}')
     c, data_h = model.cfg.context, train.chunks.size(2)
@@ -243,7 +246,7 @@ def main(argv=None):
     noise_stats = None
     full = args.strategy == 'diffusion-full'
     if args.strategy.startswith('diffusion') and (not model.cfg.noise_cond or full and not model.cfg.noise_target):
-        flat = train.ctx.float().flatten(0, 1)
+        flat = train.ctx.to(device).float().flatten(0, 1)
         noise_stats = dict(mean=flat.mean(0).tolist(), std=flat.std(0).tolist())
         model = with_noise_conditioning(model, noise_stats['mean'], noise_stats['std'], args.df_pred_level,
                                         target=full, sample_steps=args.df_sample_steps)
@@ -401,14 +404,15 @@ def train_step(args, model, train, params, opt, gens, prob):
 
 
 def memory_profile(device, train):
-    """Peak memory of the steps measured since the last reset plus the GPU-resident dataset size (GiB)."""
+    """Peak memory of the steps measured since the last reset plus the dataset size (GiB; data_on
+    says whether it is GPU-resident and so included in the peaks)."""
     if device.type != 'cuda':
         return {}
     gib = 2**30
     data = sum(t.numel() * t.element_size() for t in (train.ctx, train.past, train.chunks, train.tgt))
     return dict(peak_alloc_gib=round(torch.cuda.max_memory_allocated(device) / gib, 3),
                 peak_reserved_gib=round(torch.cuda.max_memory_reserved(device) / gib, 3),
-                data_gib=round(data / gib, 3),
+                data_gib=round(data / gib, 3), data_on=train.store.type,
                 total_gib=round(torch.cuda.get_device_properties(device).total_memory / gib, 3))
 
 

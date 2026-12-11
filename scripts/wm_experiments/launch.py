@@ -70,7 +70,8 @@ def git_commit():
 def common_args(a, batch):
     return ['--data', str(a.data), '--init', str(a.init), '--goals', str(a.goals), '--batch', str(batch),
             '--lr', str(a.lr), '--warmup', str(a.warmup), '--horizon', str(a.horizon), '--seed', str(a.seed),
-            '--test-fraction', str(a.test_fraction), '--precision', a.precision, '--device', 'cuda']
+            '--test-fraction', str(a.test_fraction), '--precision', a.precision, '--device', 'cuda',
+            '--data-device', a.data_device]
 
 
 def read_log(run_dir):
@@ -472,6 +473,9 @@ def build_parser():
         q.add_argument('--test-fraction', type=float, default=.5)
         q.add_argument('--precision', choices=('auto', 'fp32'), default='auto',
                        help='auto = bfloat16 autocast with fp32 weights (mixed precision)')
+        q.add_argument('--data-device', choices=('gpu', 'cpu'), default='gpu',
+                       help='cpu keeps the train shards in pinned host memory and copies one batch per step '
+                            '(small GPUs, e.g. 8 GB); results are identical, only speed changes')
         q.add_argument('--screen-steps', type=int, default=1000)
         q.add_argument('--extend-steps', type=int, default=5000)
         q.add_argument('--mem-fraction', type=float, default=.85, help='Usable fraction of GPU memory')

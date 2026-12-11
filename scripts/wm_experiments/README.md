@@ -57,8 +57,9 @@ Paths are relative to the repository root.
 | Closed loop only | Sharpa hand assets | fetched by `scripts/setup.sh` |
 
 You don't need the raw episode shards, `derived/` caches or the BC checkpoint. The on-policy
-dataset's size isn't recorded here. `train_wm_strategies` loads every train shard onto the GPU,
-and `bench` reports it as `data_gib`. With several runs in parallel, each holds its own copy.
+dataset's size isn't recorded here. By default `train_wm_strategies` loads every train shard onto
+the GPU, and `bench` reports it as `data_gib`. With several runs in parallel, each holds its own
+copy. `--data-device cpu` keeps the shards in pinned CPU memory instead (see the 8 GB section).
 
 ## Setup
 
@@ -174,6 +175,106 @@ The cross-run report goes in `runs/wm-study/report/`:
 - `test-*.csv` / `.md` / `.png`, with deltas to the released model
 - `curves-<budget>-<regret|pairwise|h16>.png`
 - `bench.csv` / `bench.png`
+
+## Running the priority suite on an 8 GB laptop GPU (Jilu's RTX 4060)
+
+The 96 GB defaults don't fit an 8 GB card. The default loads all train shards onto the GPU and
+runs up to 3 jobs at once. On the laptop, use:
+
+- **`--data-device cpu`**. The train shards stay in pinned CPU RAM. Each step draws its random
+  indices on the GPU with the same seeded generator, gathers that batch on the CPU and copies only
+  the batch to the GPU. The batches are bit-identical to the GPU-resident path
+  (`CpuStoreTest`), so the splits, seeds and resume behaviour are unchanged. Only speed differs.
+  You need free RAM of roughly `data_gib` plus a few GB; `bench` prints `data_gib`.
+- **`--concurrency 1`**. Runs go one after another.
+- **Mixed precision** (`--precision auto`, the default). The RTX 4060 supports bfloat16 natively.
+- **Batch 256 if it fits.** That matches the Stage 4 value and the 96 GB runs, so results stay
+  comparable. If `bench` reports `oom` for any priority variant at 256, use 128 for **every**
+  variant. Equal batches are what makes the comparison fair. The learning rate is not rescaled,
+  so mention batch 128 when reporting.
+
+Use Linux or WSL2 with a recent NVIDIA driver. Run everything from the repository root.
+
+### 1. Setup (once)
+
+```bash
+git clone https://github.com/cis-6280-group-24/cis6280-final-project-group24.git cis6280-final-project
+cd cis6280-final-project
+git checkout sarah/wm-training-strategies
+bash scripts/setup.sh
+source .venv/bin/activate
+python -c "import torch; p=torch.cuda.get_device_properties(0); print(p.name, p.total_memory/2**30, torch.cuda.is_bf16_supported())"
+free -g                                  # free RAM must exceed the data_gib reported by bench
+python -m unittest tests.test_wm_strategies -v   # includes the CPU-store equivalence test
+```
+
+### 2. Data downloads (training only, no closed-loop files needed)
+
+```bash
+hf download YongYong/cis6280-stack-datasets-v2 --repo-type dataset --local-dir dataset \
+  --include "onpolicy-smwm-c3/*" "goals/scripted-val300-every80/*"
+hf download YongYong/cis6280-stack-world-models-v2 jepa/smwm-c3/model.pt --local-dir checkpoints
+sha256sum checkpoints/jepa/smwm-c3/model.pt dataset/goals/scripted-val300-every80/goals.npz
+# compare against the hashes in "What to put on the 96 GB machine"
+du -sh dataset/onpolicy-smwm-c3
+```
+
+### 3. Memory and throughput benchmark (about 15 minutes)
+
+```bash
+L="python -m scripts.wm_experiments.launch"
+LAPTOP="--root runs/wm-laptop --suite priority --data-device cpu --mem-fraction .9 --max-concurrency 1"
+$L bench $LAPTOP --batches 64 128 256
+$L recommend $LAPTOP
+cat runs/wm-laptop/bench/bench.json   # per variant x batch: oom, peak_reserved_gib, samples_per_s, data_gib
+```
+
+Choose `B=256` unless some variant shows `oom` at 256 or a `peak_reserved_gib` above about 7.2.
+In that case choose `B=128`.
+
+Rough duration: the total time for each phase is the sum over variants of steps × `sec_per_step`.
+`steps` is 1000 for the screen and 4000 more for the extension.
+
+### 4. Overnight screening (sequential, 6 runs × 1000 steps)
+
+```bash
+B=256
+nohup $L run $LAPTOP --phase screen --budget steps --batch $B --concurrency 1 \
+  > runs/wm-laptop-screen.log 2>&1 &
+tail -f runs/wm-laptop-screen.log        # Ctrl-C stops tail only, not training
+$L status --root runs/wm-laptop
+```
+
+Keep the laptop plugged in, and set its sleep and lid settings by hand so it doesn't suspend
+overnight.
+
+### 5. Resuming after an interruption
+
+Run exactly the same command again, with the same `B`:
+
+```bash
+nohup $L run $LAPTOP --phase screen --budget steps --batch $B --concurrency 1 \
+  >> runs/wm-laptop-screen.log 2>&1 &
+```
+
+Finished runs are skipped, and partial runs continue from their `last.pt` with the saved RNG
+states. Because `--data-device` is not a run setting, a run may also resume with a different
+value. Never change `B` between screen, resume and extension.
+
+### 6. Evaluation, optional extension, aggregation
+
+```bash
+$L evaluate $LAPTOP --budget steps --which screen
+# second night, optional: extend the control + the 3 best screens to 5000 steps
+nohup $L run $LAPTOP --phase extend --budget steps --batch $B --concurrency 1 --top 3 \
+  > runs/wm-laptop-extend.log 2>&1 &
+$L evaluate $LAPTOP --budget steps --which final
+$L aggregate --root runs/wm-laptop
+```
+
+Send back `runs/wm-laptop/` without `last.pt` files: `tar --exclude=last.pt -czf wm-laptop.tgz runs/wm-laptop`.
+The equal-compute arm (`--budget compute`) works the same way, but it is left out of the
+laptop plan to save time.
 
 ## Closed-loop evaluation of the selected world model
 

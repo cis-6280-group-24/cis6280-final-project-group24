@@ -212,9 +212,9 @@ def sample_candidates(train, states, candidates, generator):
     s = torch.randint(train.n, (states,), device=train.device, generator=generator)
     k = min(int(candidates), train.k)
     pick = torch.rand(states, train.k, device=train.device, generator=generator).argsort(1)[:, :k]
-    chunks = train.chunks[s[:, None], pick].float()
-    tgt = train.tgt[s[:, None], pick].float()
-    return train.ctx[s].float(), train.past[s].float(), chunks, tgt
+    chunks = train.gather(train.chunks, s[:, None], pick).float()
+    tgt = train.gather(train.tgt, s[:, None], pick).float()
+    return train.gather(train.ctx, s).float(), train.gather(train.past, s).float(), chunks, tgt
 
 
 def ranking_loss(pred_cost, true_cost, kind='listnet', temperature=1.):

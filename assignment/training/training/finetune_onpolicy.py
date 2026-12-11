@@ -141,8 +141,15 @@ def ranking_metrics(pred_cost, true):
 
 
 class Train:
-    def __init__(self, root, device):
-        self.root, self.device, self.files, self.n = root, device, None, 0
+    """Train shards plus a sampler. `device` is the compute device: random indices are always drawn
+    there with the caller's generator, so the batch sequence for a seed is identical whatever
+    `store` is. `store` holds the shards: the compute device (default), or 'cpu' for pinned host
+    memory with only the gathered batch copied to the GPU (for GPUs too small to hold the data)."""
+
+    def __init__(self, root, device, store=None):
+        self.device = torch.device(device)
+        self.store = torch.device(store) if store is not None else self.device
+        self.root, self.files, self.n = root, None, 0
         self.reload()
 
     def reload(self):
@@ -150,16 +157,28 @@ class Train:
         if files == self.files or not data:
             return False
         self.files, self.seeds = files, data['seed']
-        self.ctx, self.past, self.chunks, self.tgt = (torch.from_numpy(data[k]).to(self.device)
+        pin = self.store.type == 'cpu' and self.device.type == 'cuda'
+        put = (lambda t: t.pin_memory()) if pin else (lambda t: t.to(self.store))
+        self.ctx, self.past, self.chunks, self.tgt = (put(torch.from_numpy(data[k]))
                                                       for k in ('ctx', 'past', 'chunks', 'tgt'))
         self.n, self.k = self.chunks.shape[:2]
         return True
 
+    def gather(self, t, *idx):
+        """t[idx] on the compute device; indices are moved to the store first if it differs."""
+        if self.store == self.device:
+            return t[idx]
+        out = t[tuple(i.to(self.store) for i in idx)]
+        if self.device.type == 'cuda':
+            out = out.pin_memory()
+        return out.to(self.device, non_blocking=True)
+
     def sample(self, batch, gen):
         s = torch.randint(self.n, (batch,), device=self.device, generator=gen)
         c = torch.randint(self.k, (batch,), device=self.device, generator=gen)
-        acts = torch.cat([self.past[s], self.chunks[s, c]], 1).float()
-        return self.ctx[s].float(), acts, self.tgt[s, c].float()
+        acts = torch.cat([self.gather(self.past, s), self.gather(self.chunks, s, c)], 1).float()
+        return self.gather(self.ctx, s).float(), acts, self.gather(self.tgt, s, c).float()
+
 
 
 def main():
