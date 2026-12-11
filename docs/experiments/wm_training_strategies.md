@@ -135,12 +135,9 @@ teaches the model how much to rely on each history token.
 - **The noise embedding starts at zero.** A model converted with `jepa.with_noise_conditioning`
   predicts exactly like its parent until it's trained. Diffusion forcing therefore starts from the
   same function as the other strategies. A test checks this.
-- **The predictor stays a deterministic regressor.** Full diffusion forcing would also noise the
-  target token and train a denoiser, which turns the world model into a sampler. Every rollout step
-  would then need several denoising iterations, and the planner would have to score expected
-  costs. That changes the planner interface and the compute budget, so it is left as an extension.
-  As implemented, this variant takes the noised, level-aware history of diffusion forcing, not its
-  generative target.
+- **The predictor stays a deterministic regressor.** This simplified variant takes diffusion
+  forcing's noised, level-aware history, not its generative target. The full method is the
+  separate `diffusion-full` strategy below.
 - **One level for all generated tokens.** Inference tags every generated token with the same
   constant $k_{\text{pred}}$. A pyramid schedule, where $k$ grows with rollout depth, would be a
   natural follow-up.
@@ -149,13 +146,74 @@ teaches the model how much to rely on each history token.
   verified bit-identical to `main`. Diffusion-forcing checkpoints go through the same
   `predict`/`rollout` calls, so the planners in `planning/agent.py` can use them unchanged.
 
+### Full diffusion forcing (`--strategy diffusion-full`, experimental)
+
+This variant makes the world model generative, as in the original method: the token being
+predicted is noised as well, and the predictor learns to denoise it.
+
+**Training.** Every token of the whole $C+H$ sequence gets an independent level
+$k_j \sim \mathcal U(0,1)$ and is corrupted the same way as above, giving $\tilde x_j$. Position
+$i$ of a window receives two things:
+
+- its input token $\tilde x_i$ with level $k_i$ (as in the simplified variant), and
+- the noisy token it must predict, $\tilde x_{i+1}$ with level $k_{i+1}$. This enters through a
+  zero-initialized projection `target_in` and a level embedding `target_embed`, both added to that
+  position's AdaLN conditioning.
+
+The output is an estimate $\hat z_{i+1}$ of the clean latent (x0-prediction), and the loss is the
+same per-step MSE against $z_{C+h}$:
+
+$$\ell_h = \big\lVert f_\theta\big(\tilde x_{h:h+C},\, k_{h:h+C};\ \tilde x_{h+1:h+C+1},\, k_{h+1:h+C+1};\ a_{h:h+C}\big)_{\text{last}} - z_{C+h}\big\rVert^2 .$$
+
+Causal attention means position $i$ only sees $\tilde x_{\le i+1}$. Training is one batched call,
+like teacher forcing. Levels must reach 1 because sampling starts from pure noise, so
+`--df-max-level` is fixed at 1; `--df-clean-prob` still applies.
+
+**Rollout.** Each step generates the next latent with `noise_sample_steps` Euler steps of the
+rectified-flow ODE (`--df-sample-steps`, default 10), from $k=1$ to $0$:
+
+1. Start at the latent mean.
+2. At each level $k$, predict $\hat x_0$, derive the implied noise
+   $\hat\varepsilon = (y - (1-k)\hat x_0)/k$, and step to
+   $y \leftarrow (1-k')\hat x_0 + k'\hat\varepsilon$.
+
+The earlier window positions are given their known successors (real or previously generated, at
+their own levels), so only the new token is unknown. Generated tokens enter the history at
+$k_{\text{pred}}$, exactly as in the simplified variant.
+
+Sampling starts at the mean, so it is **deterministic**: the planner needs no extra randomness and
+its candidate scores stay reproducible. It routes through the same `rollout`/`next_latent` calls,
+so `planning/agent.py` needs no change. Because the new projections start at zero, a freshly
+converted model rolls out exactly like its parent (tested).
+
+| | `diffusion` (simplified) | `diffusion-full` |
+|---|---|---|
+| What is noised | Input (history) tokens | Every token, including the predicted one |
+| What the model is told | Each input token's level | Input levels, plus the noisy target and its level |
+| Output | Deterministic regression of $z_{t+1}$ | Denoised estimate of $z_{t+1}$, sampled iteratively |
+| Training cost per step | 1 batched call | 1 batched call (plus a small projection) |
+| Rollout cost per predicted latent | 1 predictor call | `noise_sample_steps` calls (default 10) |
+| Extra parameters | `noise_embed` | `noise_embed`, `target_in`, `target_embed` |
+| Planner use | Unchanged | Unchanged interface, but about 10× slower world-model rollouts |
+| What it tests | Whether level-aware noisy history reduces exposure bias | Whether a generative next-latent model ranks candidates better |
+
+**Limits.**
+
+- Sampling is deterministic from the mean, so the planner sees one representative rollout rather
+  than an expected cost over samples. Stochastic sampling, or averaging several samples per
+  candidate, would multiply planning cost again.
+- The x0 loss is unweighted across levels.
+- `evaluate_wm_strategies --sample-steps` changes the number of denoising steps without
+  retraining, which makes the accuracy/speed trade-off easy to measure.
+
 ## Comparability
 
-| | teacher | self | scheduled | diffusion |
-|---|---|---|---|---|
-| Predictor calls per step | 1 (B·H windows) | H sequential | H sequential (1 when p = 0) | 1 (B·H windows) |
-| Backprop through the rollout | no | yes | where predictions are fed back | no |
-| Extra trainable parameters | – | – | – | noise embedding (~0.1M) |
+| | teacher | self | scheduled | diffusion | diffusion-full |
+|---|---|---|---|---|---|
+| Predictor calls per step | 1 (B·H windows) | H sequential | H sequential (1 when p = 0) | 1 (B·H windows) | 1 (B·H windows) |
+| Backprop through the rollout | no | yes | where predictions are fed back | no | no |
+| Extra trainable parameters | – | – | – | noise embedding (~0.1M) | noise and target embeddings (~0.2M) |
+| Rollout cost per latent (eval/planning) | 1 | 1 | 1 | 1 | `--df-sample-steps` |
 
 Settings shared by every strategy: data shards, `--init`, `--batch 256`, `--lr 1e-4` (AdamW,
 weight decay 1e-3, 1,000-step warmup then cosine decay), `--horizon 16`, `--steps 60000`, gradient

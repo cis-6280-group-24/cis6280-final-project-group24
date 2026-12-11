@@ -45,7 +45,7 @@ from assignment.training.training.wm_strategies import SCHEDULES, STRATEGIES, sc
 # Settings that define a run; --resume refuses a last.pt whose values differ.
 RUN_KEYS = ('strategy', 'data', 'init', 'goals', 'steps', 'batch', 'lr', 'warmup', 'weight_decay', 'horizon',
             'seed', 'ss_schedule', 'ss_start', 'ss_end', 'ss_initial', 'ss_final', 'ss_detach', 'df_max_level',
-            'df_clean_prob', 'df_pred_level', 'test_fraction', 'budget', 'budget_seconds')
+            'df_clean_prob', 'df_pred_level', 'df_sample_steps', 'test_fraction', 'budget', 'budget_seconds')
 
 
 def build_parser():
@@ -96,6 +96,8 @@ def build_parser():
     g.add_argument('--df-clean-prob', type=float, default=0., help='Probability that a token is left clean')
     g.add_argument('--df-pred-level', type=float, default=0., help='Level assigned to predicted tokens in rollouts '
                    '(stored in the checkpoint; evaluate_wm_strategies --pred-level overrides it)')
+    g.add_argument('--df-sample-steps', type=int, default=10, help='diffusion-full: denoising steps per predicted '
+                   'latent in rollouts (stored in the checkpoint; evaluate_wm_strategies --sample-steps overrides it)')
     return p
 
 
@@ -106,6 +108,11 @@ def validate(p, args):
         p.error('need 0 <= --ss-start < --ss-end <= 1')
     if not 0 < args.df_max_level <= 1 or not 0 <= args.df_clean_prob < 1 or not 0 <= args.df_pred_level <= 1:
         p.error('need 0 < --df-max-level <= 1, 0 <= --df-clean-prob < 1, 0 <= --df-pred-level <= 1')
+    if args.strategy == 'diffusion-full' and args.df_max_level != 1:
+        p.error('diffusion-full samples every rollout step from pure noise, so training must cover levels up to 1 '
+                '(--df-max-level 1)')
+    if args.df_sample_steps < 1:
+        p.error('--df-sample-steps must be positive')
     if not 0 <= args.test_fraction < 1:
         p.error('--test-fraction must lie in [0, 1)')
     if args.budget == 'time' and not (args.budget_seconds and args.budget_seconds > 0):
@@ -191,10 +198,14 @@ def main(argv=None):
     if not 1 <= args.horizon <= data_h:
         raise SystemExit(f'--horizon must lie in [1, {data_h}] (recorded chunk length)')
     noise_stats = None
-    if args.strategy == 'diffusion' and not model.cfg.noise_cond:
+    full = args.strategy == 'diffusion-full'
+    if args.strategy.startswith('diffusion') and (not model.cfg.noise_cond or full and not model.cfg.noise_target):
         flat = train.ctx.float().flatten(0, 1)
         noise_stats = dict(mean=flat.mean(0).tolist(), std=flat.std(0).tolist())
-        model = with_noise_conditioning(model, noise_stats['mean'], noise_stats['std'], args.df_pred_level)
+        model = with_noise_conditioning(model, noise_stats['mean'], noise_stats['std'], args.df_pred_level,
+                                        target=full, sample_steps=args.df_sample_steps)
+    if model.cfg.noise_target and not full:
+        raise SystemExit('--init is a full diffusion-forcing model; only --strategy diffusion-full can train it')
     freeze_for_training(model)
     st = torch.load(last_path, map_location=device, weights_only=False) if args.resume and last_path.exists() \
         else None
@@ -338,7 +349,7 @@ def compute_profile(args):
     """Analytic per-step cost. Every strategy evaluates B*H predictor windows of C tokens forward and
     backward, so FLOPs per step match; strategies differ in how many of those calls must run one
     after another (and hence in wall-clock time and activation memory)."""
-    sequential = 1 if args.strategy in ('teacher', 'diffusion') else args.horizon
+    sequential = 1 if args.strategy in ('teacher', 'diffusion', 'diffusion-full') else args.horizon
     return dict(windows_per_step=args.batch * args.horizon, sequential_predictor_calls=sequential)
 
 

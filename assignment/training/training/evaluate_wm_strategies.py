@@ -53,6 +53,8 @@ def main(argv=None):
     p.add_argument('--model', type=parse_model, action='append', required=True, metavar='NAME=PATH')
     p.add_argument('--pred-level', type=float, action='append', default=None,
                    help='Noise level(s) for predicted tokens of noise-conditioned models (default: checkpoint value)')
+    p.add_argument('--sample-steps', type=int, default=None,
+                   help='Denoising steps per latent for full diffusion-forcing models (default: checkpoint value)')
     p.add_argument('--split', choices=PARTS, default='test',
                    help='Val scene partition to score: test (held out from model selection, default), select, all')
     p.add_argument('--test-fraction', type=float, default=None,
@@ -73,6 +75,8 @@ def main(argv=None):
     rows, val = {}, None
     for name, path, model, info in loaded:
         model = model.to(args.device)
+        if model.cfg.noise_target and args.sample_steps is not None:
+            model.cfg.noise_sample_steps = args.sample_steps
         if val is None:  # the encoder is frozen in every variant, so val goals are shared
             val, goal, true = prepare_val(model, args.data, args.goals, args.device, args.split, fraction)
         levels = (args.pred_level or [model.cfg.noise_pred_level]) if model.cfg.noise_cond else [None]
@@ -81,7 +85,8 @@ def main(argv=None):
             if level is not None:
                 model.cfg.noise_pred_level = float(level)
             rows[key] = dict(evaluate(model, val, goal, true, args.device), path=str(path),
-                             strategy=info.get('strategy', 'baseline'), step=info.get('step'), pred_level=level)
+                             strategy=info.get('strategy', 'baseline'), step=info.get('step'), pred_level=level,
+                             sample_steps=model.cfg.noise_sample_steps if model.cfg.noise_target else None)
             print(json.dumps({key: rows[key]}), flush=True)
     print(table(rows))
     if args.out is not None:

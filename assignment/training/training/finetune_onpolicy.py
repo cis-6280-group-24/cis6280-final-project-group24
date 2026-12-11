@@ -58,7 +58,7 @@ def rollout(model, ctx, acts, steps, grad=False):
             first = hist.size(1) - window.size(1)
             level = None if levels is None else levels[:, first:first + window.size(1)]
             with autocast(dtype):
-                pred = model.predict(window, act_emb[:, first:first + window.size(1)], level)[:, -1:]
+                pred = model.next_latent(window, act_emb[:, first:first + window.size(1)], level)
             preds.append(pred.float())
             hist = torch.cat([hist, preds[-1]], 1)
     return torch.cat(preds, 1)
@@ -66,7 +66,8 @@ def rollout(model, ctx, acts, steps, grad=False):
 
 def freeze_for_training(model):
     for name, param in model.named_parameters():
-        param.requires_grad_(name.startswith(('predictor.', 'pred_proj.', 'action_encoder.', 'noise_embed.')))
+        param.requires_grad_(name.startswith(('predictor.', 'pred_proj.', 'action_encoder.', 'noise_embed.',
+                                              'target_in.', 'target_embed.')))
     model.eval()
     model.predictor.train()
     model.action_encoder.train()

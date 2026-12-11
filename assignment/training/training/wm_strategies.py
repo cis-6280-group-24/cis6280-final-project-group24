@@ -13,6 +13,10 @@ z_C..z_{C+H-1} reached by executing that chunk (the Stage 4 on-policy shards). E
   diffusion  diffusion forcing on the conditioning tokens: every input token gets its own noise
              level k ~ U(0, k_max), is corrupted to (1-k) z + k eps in standardized latent space,
              and the predictor (told each token's level) regresses the clean next latent
+             (simplified: noisy, level-tagged history; the prediction stays deterministic)
+  diffusion-full
+             full diffusion forcing: the predicted token is noised too, the predictor denoises it,
+             and every rollout step generates the next latent with a few denoising steps
 
 See docs/experiments/wm_training_strategies.md for the derivations and design notes.
 """
@@ -23,7 +27,7 @@ import torch
 from assignment.training.training.finetune_onpolicy import rollout
 from assignment.training.training.jepa import amp_dtype, autocast
 
-STRATEGIES = ('teacher', 'self', 'scheduled', 'diffusion')
+STRATEGIES = ('teacher', 'self', 'scheduled', 'diffusion', 'diffusion-full')
 SCHEDULES = ('constant', 'linear', 'cosine', 'sigmoid')
 
 
@@ -104,7 +108,7 @@ def mixed_rollout(model, ctx, acts, tgt, use_pred, detach=False):
     for i in range(h):
         first = hist.size(1)-c
         with autocast(dtype):
-            pred = model.predict(hist[:, -c:], act_emb[:, first:first+c])[:, -1:]
+            pred = model.next_latent(hist[:, -c:], act_emb[:, first:first+c])
         pred = pred.float()
         losses.append((pred[:, 0]-tgt[:, i]).square().mean(-1).mean(0))
         fed = pred.detach() if detach else pred
@@ -140,9 +144,37 @@ def diffusion_forcing(model, ctx, acts, tgt, generator=None, max_level=1., clean
     return teacher_forcing(model, ctx, acts, tgt, inputs=model.add_noise(seq, level, eps), level=level)
 
 
+def diffusion_forcing_full(model, ctx, acts, tgt, generator=None, clean_prob=0.):
+    """Full diffusion forcing: every token of the C+H sequence, including the ones being predicted,
+    gets an independent level k ~ U(0, 1) and is corrupted; position i of each window sees the noisy
+    input token i and the noisy token i+1 it must denoise, and the loss regresses the clean latent
+    (x0 prediction). Per-step MSE of the last window position, as for the other strategies."""
+    if not model.cfg.noise_target:
+        raise ValueError('full diffusion forcing needs with_noise_conditioning(..., target=True)')
+    c, h = _check(model, ctx, acts, tgt)
+    seq = torch.cat([ctx, tgt], 1)
+    level = sample_levels(seq.shape[:2], seq.device, generator, 1., clean_prob)
+    eps = torch.randn(seq.shape, device=seq.device, generator=generator)
+    noisy = model.add_noise(seq, level, eps)
+    dtype = amp_dtype(training=True)
+    with autocast(dtype):
+        act_emb = model.action_encoder(acts)
+
+    def win(x):
+        return windows(x, c, h).flatten(0, 1)
+
+    lv = win(level[:, :-1, None])[..., 0]
+    target_level = win(level[:, 1:, None])[..., 0]
+    with autocast(dtype):
+        pred = model.predict(win(noisy[:, :-1]), win(act_emb), lv, win(noisy[:, 1:]), target_level)[:, -1]
+    return (pred.float().view(tgt.shape)-tgt).square().mean(-1).mean(0)
+
+
 def strategy_loss(name, model, ctx, acts, tgt, *, prob=0., generator=None, detach=False, max_level=1.,
                   clean_prob=0.):
     """Dispatch to one strategy; returns the (H,) per-step MSE vector."""
+    if name == 'diffusion-full':
+        return diffusion_forcing_full(model, ctx, acts, tgt, generator, clean_prob)
     if name == 'teacher':
         return teacher_forcing(model, ctx, acts, tgt)
     if name == 'self':

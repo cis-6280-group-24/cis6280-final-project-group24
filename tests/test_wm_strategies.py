@@ -15,13 +15,13 @@ from assignment.training.training.jepa import (
     JEPAConfig, StackJEPA, load_model, save_model, with_noise_conditioning,
 )
 from assignment.training.training.wm_strategies import (
-    diffusion_forcing, mixed_rollout, sample_levels, schedule_value, scheduled_sampling, self_forcing,
+    diffusion_forcing, diffusion_forcing_full, mixed_rollout, sample_levels, schedule_value, scheduled_sampling, self_forcing,
     strategy_loss, teacher_forcing,
 )
 
 C, D, A, H, B = 3, 48, 6, 5, 4
 IMAGE = (16, 32)
-TRAINABLE = ('predictor.', 'pred_proj.', 'action_encoder.', 'noise_embed.')
+TRAINABLE = ('predictor.', 'pred_proj.', 'action_encoder.', 'noise_embed.', 'target_in.', 'target_embed.')
 
 
 def tiny_model(seed=0):
@@ -214,6 +214,72 @@ class DiffusionForcingTest(unittest.TestCase):
             self.assertTrue(np.allclose(got, expect))
 
 
+class FullDiffusionForcingTest(unittest.TestCase):
+    def setUp(self):
+        self.base = tiny_model()
+        self.mean, self.std = torch.randn(D) * .1, torch.rand(D) + .5
+        self.model = with_noise_conditioning(self.base, self.mean, self.std, target=True, sample_steps=4).eval()
+        self.ctx, self.acts, self.tgt = batch()
+
+    def open_target_inputs(self):
+        torch.nn.init.normal_(self.model.target_in.weight, std=.2)
+        torch.nn.init.normal_(self.model.target_embed[-1].weight, std=.2)
+        torch.nn.init.normal_(self.model.noise_embed[-1].weight, std=.2)
+
+    def test_requires_target_conditioning(self):
+        simplified = with_noise_conditioning(self.base, self.mean, self.std)
+        with self.assertRaises(ValueError):
+            diffusion_forcing_full(simplified, self.ctx, self.acts, self.tgt)
+        with self.assertRaises(ValueError):
+            StackJEPA(JEPAConfig(**dict(asdict(self.base.cfg), noise_target=True)))
+
+    def test_fresh_model_rolls_out_like_the_baseline(self):
+        act_emb = self.base.action_encoder(self.acts)
+        with torch.no_grad():
+            self.assertTrue(close(self.model.rollout(self.ctx, act_emb, H), self.base.rollout(self.ctx, act_emb, H)))
+
+    def test_sampler_conditions_on_known_tokens_and_a_decreasing_level(self):
+        self.open_target_inputs()
+        calls, predict = [], self.model.predict
+
+        def spy(emb, act_emb, level=None, target=None, target_level=None):
+            calls.append((emb.clone(), target.clone(), target_level.clone()))
+            return predict(emb, act_emb, level, target, target_level)
+        self.model.predict = spy
+        with torch.no_grad():
+            out = self.model.next_latent(self.ctx, self.model.action_encoder(self.acts[:, :C]))
+        self.assertEqual(out.shape, (B, 1, D))
+        self.assertEqual(len(calls), 4)
+        self.assertTrue(np.allclose([float(c[2][0, -1]) for c in calls], [1., .75, .5, .25]))
+        for emb, target, level in calls:
+            self.assertTrue(torch.equal(target[:, :-1], emb[:, 1:]))  # earlier positions see their true successor
+            self.assertTrue(torch.equal(level[:, :-1], torch.zeros(B, C - 1)))
+        self.assertTrue(close(calls[0][1][:, -1], self.mean.expand(B, -1)))  # deterministic start at the mean
+        with torch.no_grad():
+            again = self.model.next_latent(self.ctx, self.model.action_encoder(self.acts[:, :C]))
+        self.assertTrue(torch.equal(out, again))
+
+    def test_loss_uses_noisy_targets_and_trains_target_inputs(self):
+        self.open_target_inputs()
+        freeze_for_training(self.model)
+        per = diffusion_forcing_full(self.model, self.ctx, self.acts, self.tgt, torch.Generator().manual_seed(0))
+        self.assertEqual(per.shape, (H,))
+        per.mean().backward()
+        self.assertGreater(float(self.model.target_in.weight.grad.abs().sum()), 0)
+        self.assertGreater(float(self.model.target_embed[-1].weight.grad.abs().sum()), 0)
+        self.assertIsNone(self.model.encoder.blocks[0].qkv.weight.grad)
+
+    def test_checkpoint_round_trip(self):
+        self.open_target_inputs()
+        with tempfile.TemporaryDirectory() as tmp:
+            save_model(Path(tmp) / 'f.pt', self.model, {})
+            loaded, _ = load_model(Path(tmp) / 'f.pt')
+        act_emb = self.model.action_encoder(self.acts)
+        with torch.no_grad():
+            self.assertTrue(torch.equal(loaded.rollout(self.ctx, act_emb, 3), self.model.rollout(self.ctx, act_emb, 3)))
+        self.assertEqual((loaded.cfg.noise_target, loaded.cfg.noise_sample_steps), (True, 4))
+
+
 class ModelTest(unittest.TestCase):
     def test_checkpoints_round_trip_and_old_configs_load(self):
         model = with_noise_conditioning(tiny_model(), torch.zeros(D), torch.ones(D), .2)
@@ -236,11 +302,11 @@ class ModelTest(unittest.TestCase):
             self.assertFalse(hasattr(old, 'noise_embed'))
 
     def test_only_predictor_side_is_trained(self):
-        for name in ('teacher', 'self', 'scheduled', 'diffusion'):
+        for name in ('teacher', 'self', 'scheduled', 'diffusion', 'diffusion-full'):
             with self.subTest(strategy=name):
                 model = tiny_model()
-                if name == 'diffusion':
-                    model = with_noise_conditioning(model, torch.zeros(D), torch.ones(D))
+                if name.startswith('diffusion'):
+                    model = with_noise_conditioning(model, torch.zeros(D), torch.ones(D), target=name != 'diffusion')
                 freeze_for_training(model)
                 ctx, acts, tgt = batch()
                 strategy_loss(name, model, ctx, acts, tgt, prob=.5, generator=torch.Generator().manual_seed(0)
@@ -316,7 +382,7 @@ class TrainCLITest(unittest.TestCase):
                                   '--log-every', '1', '--eval-every', '2', '--save-every', '1', *extra])
 
     def test_resume_reproduces_an_uninterrupted_run(self):
-        for strategy in ('teacher', 'self', 'scheduled', 'diffusion'):
+        for strategy in ('teacher', 'self', 'scheduled', 'diffusion', 'diffusion-full'):
             with self.subTest(strategy=strategy):
                 extra = (['--ss-schedule', 'cosine', '--ss-initial', '.2', '--ss-final', '.8']
                          if strategy == 'scheduled' else [])
@@ -332,7 +398,8 @@ class TrainCLITest(unittest.TestCase):
                 self.assertTrue((self.root / f'{strategy}-split' / 'run-resume000002.json').exists())
                 run = json.loads((self.root / f'{strategy}-full' / 'run.json').read_text())
                 self.assertEqual(run['run']['strategy'], strategy)
-                self.assertEqual(run['config']['noise_cond'], strategy == 'diffusion')
+                self.assertEqual(run['config']['noise_cond'], strategy.startswith('diffusion'))
+                self.assertEqual(run['config']['noise_target'], strategy == 'diffusion-full')
                 log = (self.root / f'{strategy}-full' / 'train-log.jsonl').read_text()
                 rows = [json.loads(x) for x in log.splitlines()]
                 evals = [x['eval'] for x in rows if 'eval' in x]
