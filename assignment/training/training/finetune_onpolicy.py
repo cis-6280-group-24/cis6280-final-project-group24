@@ -141,7 +141,7 @@ class Train:
         data, files = load_shards(self.root, 'train')
         if files == self.files or not data:
             return False
-        self.files = files
+        self.files, self.seeds = files, data['seed']
         self.ctx, self.past, self.chunks, self.tgt = (torch.from_numpy(data[k]).to(self.device)
                                                       for k in ('ctx', 'past', 'chunks', 'tgt'))
         self.n, self.k = self.chunks.shape[:2]

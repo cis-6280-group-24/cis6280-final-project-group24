@@ -27,7 +27,7 @@ import torch
 
 from assignment.training.training.jepa import load_model
 from assignment.training.training.finetune_onpolicy import evaluate
-from assignment.training.training.train_wm_strategies import prepare_val
+from assignment.training.training.train_wm_strategies import PARTS, prepare_val
 
 COLUMNS = ('h1', 'h4', 'h16', 'mean', 'agree', 'pairwise', 'regret')
 
@@ -53,16 +53,28 @@ def main(argv=None):
     p.add_argument('--model', type=parse_model, action='append', required=True, metavar='NAME=PATH')
     p.add_argument('--pred-level', type=float, action='append', default=None,
                    help='Noise level(s) for predicted tokens of noise-conditioned models (default: checkpoint value)')
+    p.add_argument('--split', choices=PARTS, default='test',
+                   help='Val scene partition to score: test (held out from model selection, default), select, all')
+    p.add_argument('--test-fraction', type=float, default=None,
+                   help='Must match training; defaults to the value stored in the trained checkpoints')
     p.add_argument('--out', type=Path, default=None, help='Write results JSON here (and a .md table next to it)')
     p.add_argument('--device', default='cuda')
     args = p.parse_args(argv)
     if args.out is not None and args.out.exists():
         raise SystemExit(f'{args.out} exists; results are never overwritten')
+    loaded = [(name, path, *load_model(path, 'cpu')) for name, path in args.model]
+    stored = {info['run']['test_fraction'] for _, _, _, info in loaded if 'test_fraction' in info.get('run', {})}
+    if len(stored) > 1:
+        raise SystemExit(f'checkpoints were trained with different test splits: {sorted(stored)}')
+    if args.test_fraction is not None and stored and stored != {args.test_fraction}:
+        raise SystemExit(f'--test-fraction {args.test_fraction} differs from training ({stored.pop()}); the test '
+                         'scenes would overlap scenes used for model selection')
+    fraction = args.test_fraction if args.test_fraction is not None else (stored.pop() if stored else .5)
     rows, val = {}, None
-    for name, path in args.model:
-        model, info = load_model(path, args.device)
+    for name, path, model, info in loaded:
+        model = model.to(args.device)
         if val is None:  # the encoder is frozen in every variant, so val goals are shared
-            val, goal, true = prepare_val(model, args.data, args.goals, args.device)
+            val, goal, true = prepare_val(model, args.data, args.goals, args.device, args.split, fraction)
         levels = (args.pred_level or [model.cfg.noise_pred_level]) if model.cfg.noise_cond else [None]
         for level in levels:
             key = name if level is None or len(levels) == 1 else f'{name}@{level:g}'
@@ -74,8 +86,9 @@ def main(argv=None):
     print(table(rows))
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(dict(data=str(args.data), goals=str(args.goals),
-                                            val_states=len(val['seed']), results=rows), indent=1))
+        args.out.write_text(json.dumps(dict(data=str(args.data), goals=str(args.goals), split=args.split,
+                                            test_fraction=fraction, states=len(val['seed']),
+                                            scenes=sorted(set(int(s) for s in val['seed'])), results=rows), indent=1))
         args.out.with_suffix('.md').write_text(table(rows) + '\n')
 
 

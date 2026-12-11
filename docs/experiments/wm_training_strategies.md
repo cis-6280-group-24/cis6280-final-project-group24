@@ -168,6 +168,28 @@ every method. That also changes the learning-rate schedule, so treat it as a sep
 Every run's settings are written to `run.json`, including the exact list of shard files. Training
 reads the shards once and never reloads them, so all methods see an identical dataset.
 
+## Scene-disjoint test split
+
+The on-policy validation shards are split by **scene** into two parts that share no scenes:
+
+- **select:** used for evaluations during training and for choosing `model.pt`.
+- **test:** never touched by training; used for the final comparison.
+
+A scene lands in the test part when a fixed hash of its seed (`sha256('wm-scene-split-v1:<seed>')`)
+falls below `--test-fraction` (default 0.5). The split therefore:
+
+- doesn't depend on shard order or on which shards exist,
+- is identical in training and evaluation,
+- is nested: lowering the fraction only removes scenes from the test part.
+
+`run.json` lists the `select_scenes` and `test_scenes`. Training also refuses to start if any
+scene appears in both the train and validation shards.
+
+`evaluate_wm_strategies` scores the **test** part by default (`--split test|select|all`). It reads
+the test fraction stored in the trained checkpoints and refuses a different one, because that
+would move selection scenes into the test set. Baseline checkpoints carry no fraction and simply
+follow the trained ones.
+
 ## Metrics
 
 Run `finetune_onpolicy.evaluate`, which `evaluate_wm_strategies` calls, on the validation shards.
@@ -211,9 +233,9 @@ Each run writes these files to `--out`:
 - On CPU, a split-and-resumed run reproduces an uninterrupted run bit for bit, for every strategy
   (tested). On GPU, non-deterministic kernels can cause tiny differences.
 
-**Model selection.** `model.pt` is chosen using the same validation states that are reported, so
-its scores are optimistically biased. Compare strategies using **`final.pt`**. Use `model.pt` only
-with a held-out split of scenes that wasn't used for selection.
+**Model selection.** `model.pt` is chosen on the select scenes only. Both `final.pt` (unselected)
+and `model.pt` (selected) can therefore be reported on the test scenes without bias. Their scores
+on the select scenes are not a fair comparison for `model.pt`.
 
 ## Commands
 
@@ -243,7 +265,7 @@ python -m $M --strategy diffusion $COMMON --out runs/wm/diffusion --df-max-level
 python -m $M --strategy self $COMMON --out runs/wm/self --resume
 ```
 
-**Evaluate.** Score the baselines and all variants on the same validation states. Results are
+**Evaluate.** Score the baselines and all variants on the same held-out test scenes. Results are
 never overwritten.
 
 ```bash

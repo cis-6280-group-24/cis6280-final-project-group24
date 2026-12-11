@@ -277,21 +277,25 @@ class CollectionPolicyContextTest(unittest.TestCase):
         self.assertTrue(torch.equal(policy_context(z[3:], 1)[None], z[3][None, None]))  # released 1-frame policy
 
 
-def write_dataset(root, states=6, k=3, h=4):
+VAL_SCENES = list(range(1, 11))
+
+
+def write_dataset(root, states=6, k=3, h=4, train_seeds=None):
     rng = np.random.default_rng(0)
 
-    def shard(split, seeds):
+    def shard(split, seeds, rank=0):
         n = len(seeds)
-        np.savez(root / f'{split}-r000-00000.npz', seed=np.asarray(seeds, np.int32), step=np.zeros(n, np.int32),
+        np.savez(root / f'{split}-r{rank:03d}-00000.npz', seed=np.asarray(seeds, np.int32), step=np.zeros(n, np.int32),
                  goal=np.asarray([i % 2 for i in range(n)], np.int16),
                  past=rng.normal(size=(n, C - 1, A)).astype(np.float16),
                  chunks=rng.normal(size=(n, k, h, A)).astype(np.float16),
                  ctx=rng.normal(size=(n, C, D)).astype(np.float16),
                  tgt=rng.normal(size=(n, k, h, D)).astype(np.float16))
-    shard('train', list(range(100, 100 + states)))
-    shard('val', [1, 2, 1, 2])
-    np.savez(root / 'goals.npz', seeds=np.asarray([1, 2]), sub_count=np.asarray([2, 2]),
-             sub_frames=rng.integers(0, 255, size=(2, 2, *IMAGE, 3), dtype=np.uint8))
+    shard('train', train_seeds or list(range(100, 100 + states)))
+    shard('val', VAL_SCENES * 2, rank=1)
+    n = len(VAL_SCENES)
+    np.savez(root / 'goals.npz', seeds=np.asarray(VAL_SCENES), sub_count=np.full(n, 2),
+             sub_frames=rng.integers(0, 255, size=(n, 2, *IMAGE, 3), dtype=np.uint8))
     save_model(root / 'init.pt', tiny_model(), dict(source='synthetic'))
 
 
@@ -314,7 +318,8 @@ class TrainCLITest(unittest.TestCase):
     def test_resume_reproduces_an_uninterrupted_run(self):
         for strategy in ('teacher', 'self', 'scheduled', 'diffusion'):
             with self.subTest(strategy=strategy):
-                extra = ['--ss-schedule', 'cosine', '--ss-initial', '.2', '--ss-final', '.8']                     if strategy == 'scheduled' else []
+                extra = (['--ss-schedule', 'cosine', '--ss-initial', '.2', '--ss-final', '.8']
+                         if strategy == 'scheduled' else [])
                 self.train(f'{strategy}-full', strategy, *extra)
                 self.train(f'{strategy}-split', strategy, *extra, '--stop-at', '2')
                 self.assertFalse((self.root / f'{strategy}-split' / 'final.pt').exists())
@@ -328,7 +333,8 @@ class TrainCLITest(unittest.TestCase):
                 run = json.loads((self.root / f'{strategy}-full' / 'run.json').read_text())
                 self.assertEqual(run['run']['strategy'], strategy)
                 self.assertEqual(run['config']['noise_cond'], strategy == 'diffusion')
-                rows = [json.loads(x) for x in (self.root / f"{strategy}-full" / "train-log.jsonl").read_text().splitlines()]
+                log = (self.root / f'{strategy}-full' / 'train-log.jsonl').read_text()
+                rows = [json.loads(x) for x in log.splitlines()]
                 evals = [x['eval'] for x in rows if 'eval' in x]
                 self.assertEqual(len(evals), 3)  # steps 0, 2, 4
                 self.assertEqual(len(evals[-1]['per_step']), 4)  # full recorded horizon
@@ -361,6 +367,43 @@ class TrainCLITest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             evaluate_wm_strategies.main(['--data', str(r), '--goals', str(r / 'goals.npz'), '--device', 'cpu',
                                          '--model', f'baseline={r / "init.pt"}', '--out', str(r / 'eval.json')])
+
+    def test_test_split_is_scene_disjoint_from_selection(self):
+        self.train('t', 'teacher', '--test-fraction', '.4')
+        run = json.loads((self.root / 't' / 'run.json').read_text())
+        select, test = set(run['select_scenes']), set(run['test_scenes'])
+        self.assertTrue(select and test and not select & test)
+        self.assertEqual(select | test, set(VAL_SCENES))
+        self.assertEqual(run['select_states'], 2 * len(select))  # training evaluated only on select scenes
+        r = self.root
+        evaluate_wm_strategies.main(['--data', str(r), '--goals', str(r / 'goals.npz'), '--device', 'cpu',
+                                     '--model', f't={r / "t" / "final.pt"}', '--out', str(r / 'test.json')])
+        out = json.loads((r / 'test.json').read_text())
+        self.assertEqual((out['split'], out['test_fraction']), ('test', .4))  # fraction read from the checkpoint
+        self.assertEqual(set(out['scenes']), test)
+        with self.assertRaises(SystemExit):  # a different split would leak selection scenes into the test set
+            evaluate_wm_strategies.main(['--data', str(r), '--goals', str(r / 'goals.npz'), '--device', 'cpu',
+                                         '--model', f't={r / "t" / "final.pt"}', '--test-fraction', '.5'])
+
+    def test_rejects_train_val_scene_overlap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_dataset(Path(tmp), train_seeds=[100, 101, VAL_SCENES[0]])
+            with self.assertRaises(SystemExit):
+                train_wm_strategies.main(['--strategy', 'teacher', '--data', tmp, '--init', f'{tmp}/init.pt',
+                                          '--goals', f'{tmp}/goals.npz', '--out', f'{tmp}/o', '--device', 'cpu',
+                                          '--steps', '1', '--horizon', '3'])
+
+
+class ScenePartitionTest(unittest.TestCase):
+    def test_partition_is_deterministic_and_disjoint(self):
+        seeds = list(range(100000, 100300))
+        a = train_wm_strategies.scene_partition(seeds, .5)
+        self.assertEqual(a, train_wm_strategies.scene_partition(list(reversed(seeds)) * 2, .5))
+        self.assertFalse(set(a['select']) & set(a['test']))
+        self.assertTrue(110 < len(a['test']) < 190)
+        self.assertEqual(train_wm_strategies.scene_partition(seeds, 0.)['test'], [])
+        smaller = set(train_wm_strategies.scene_partition(seeds, .25)['test'])
+        self.assertTrue(smaller <= set(a['test']))  # nested: shrinking the test set never moves scenes into it
 
 
 if __name__ == '__main__':

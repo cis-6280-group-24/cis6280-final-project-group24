@@ -25,6 +25,7 @@ Example:
 """
 import argparse
 from dataclasses import asdict
+import hashlib
 import json
 import math
 import os
@@ -43,7 +44,7 @@ from assignment.training.training.wm_strategies import SCHEDULES, STRATEGIES, sc
 # Settings that define a run; --resume refuses a last.pt whose values differ.
 RUN_KEYS = ('strategy', 'data', 'init', 'goals', 'steps', 'batch', 'lr', 'warmup', 'weight_decay', 'horizon',
             'seed', 'ss_schedule', 'ss_start', 'ss_end', 'ss_initial', 'ss_final', 'ss_detach', 'df_max_level',
-            'df_clean_prob', 'df_pred_level')
+            'df_clean_prob', 'df_pred_level', 'test_fraction')
 
 
 def build_parser():
@@ -61,6 +62,9 @@ def build_parser():
     p.add_argument('--horizon', type=int, default=16, help='Training prediction horizon (<= data chunk length); '
                    'evaluation always uses the full recorded horizon')
     p.add_argument('--seed', type=int, default=0)
+    p.add_argument('--test-fraction', type=float, default=.5,
+                   help='Fraction of val scenes held out as a scene-disjoint test split; evaluation during training '
+                        'and model.pt selection use only the remaining "select" scenes')
     p.add_argument('--log-every', type=int, default=200)
     p.add_argument('--eval-every', type=int, default=2000)
     p.add_argument('--save-every', type=int, default=2000, help='Write last.pt every this many steps')
@@ -92,6 +96,8 @@ def validate(p, args):
         p.error('need 0 <= --ss-start < --ss-end <= 1')
     if not 0 < args.df_max_level <= 1 or not 0 <= args.df_clean_prob < 1 or not 0 <= args.df_pred_level <= 1:
         p.error('need 0 < --df-max-level <= 1, 0 <= --df-clean-prob < 1, 0 <= --df-pred-level <= 1')
+    if not 0 <= args.test_fraction < 1:
+        p.error('--test-fraction must lie in [0, 1)')
     if args.stop_at is not None and not 1 <= args.stop_at <= args.steps:
         p.error('--stop-at must lie in [1, --steps]')
 
@@ -100,10 +106,38 @@ def run_config(args):
     return json.loads(json.dumps({k: getattr(args, k) for k in RUN_KEYS}, default=str))
 
 
-def prepare_val(model, data, goals_path, device):
+SPLIT_SALT = 'wm-scene-split-v1'
+PARTS = ('select', 'test', 'all')
+
+
+def scene_part(seed, test_fraction):
+    """'test' or 'select' for a val scene: a fixed hash of the scene seed, so the partition is
+    scene-disjoint, independent of shard order and identical in training and evaluation."""
+    if test_fraction <= 0:
+        return 'select'
+    digest = hashlib.sha256(f'{SPLIT_SALT}:{int(seed)}'.encode()).digest()
+    return 'test' if int.from_bytes(digest[:8], 'big') / 2**64 < test_fraction else 'select'
+
+
+def scene_partition(seeds, test_fraction):
+    out = dict(select=set(), test=set())
+    for s in set(int(x) for x in seeds):
+        out[scene_part(s, test_fraction)].add(s)
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def prepare_val(model, data, goals_path, device, part='all', test_fraction=0.):
+    """Val states of the requested scene partition plus their subgoal latents and true costs."""
     val, _ = load_shards(data, 'val')
     if not val:
         raise SystemExit(f'no readable val-*.npz shards in {data}')
+    if part not in PARTS:
+        raise ValueError(f'part must be one of {PARTS}')
+    if part != 'all':
+        keep = np.array([scene_part(s, test_fraction) == part for s in val['seed']])
+        if not keep.any():
+            raise SystemExit(f'no val scenes fall in the {part!r} partition (test fraction {test_fraction})')
+        val = {k: v[keep] for k, v in val.items()}
     goals = goal_latents(model, goals_path, val['seed'], device)
     goal = torch.stack([goals[int(s)][int(i)] for s, i in zip(val['seed'], val['goal'])])
     true = (torch.from_numpy(val['tgt'][:, :, -1]).to(device).float() - goal[:, None]).square().sum(-1)
@@ -156,7 +190,12 @@ def main(argv=None):
         1 + math.cos(math.pi * min(1., s / args.steps))))
     data_gen = torch.Generator(device).manual_seed(args.seed)
     strat_gen = torch.Generator(device).manual_seed(args.seed + 1)
-    val, goal, true = prepare_val(model, args.data, args.goals, device)
+    all_val, _ = load_shards(args.data, 'val')
+    leaked = set(int(s) for s in train.seeds) & set(int(s) for s in all_val.get('seed', []))
+    if leaked:
+        raise SystemExit(f'{len(leaked)} scenes appear in both train and val shards, e.g. {sorted(leaked)[:5]}')
+    partition = scene_partition(all_val['seed'], args.test_fraction)
+    val, goal, true = prepare_val(model, args.data, args.goals, device, 'select', args.test_fraction)
 
     start, best = 0, math.inf
     if args.resume and last_path.exists():
@@ -180,7 +219,8 @@ def main(argv=None):
             return
 
     run = dict(run=run_config(args), config=asdict(model.cfg), train_states=train.n, candidates=train.k,
-               data_horizon=data_h, val_states=len(val['seed']), shards=[str(f) for f in train.files],
+               data_horizon=data_h, select_states=len(val['seed']), select_scenes=partition['select'],
+               test_scenes=partition['test'], shards=[str(f) for f in train.files],
                trainable=sum(q.numel() for q in params), noise_stats=noise_stats, resumed_from=start or None)
     (args.out / ('run.json' if start == 0 else f'run-resume{start:06d}.json')).write_text(json.dumps(run, indent=1))
     meta = dict(info, onpolicy=str(args.data), init=str(args.init), strategy=args.strategy, run=run_config(args))
