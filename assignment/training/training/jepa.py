@@ -12,10 +12,15 @@ from assignment.training.data.cache import (
 )
 
 
+AMP_OVERRIDE = None  # set to torch.float32 to disable mixed precision (train_wm_strategies --precision fp32)
+
+
 def amp_dtype(training=False):
     """bfloat16 on GPUs with native bf16 (Ampere and newer). Otherwise (e.g. Colab T4, where
     bf16 is only emulated) float16 for inference and float32 for training, since float16
     training would need loss scaling."""
+    if AMP_OVERRIDE is not None:
+        return AMP_OVERRIDE
     if torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False):
         return torch.bfloat16
     return torch.float32 if training else torch.float16
@@ -434,8 +439,23 @@ def with_noise_conditioning(model, mean, std, pred_level=0., target=False, sampl
     return out
 
 
+NOISE_KEYS = ('noise_cond', 'noise_pred_level', 'noise_target', 'noise_sample_steps')
+
+
+def portable_config(cfg):
+    """asdict(cfg) without the diffusion-forcing fields when they are unused, so deterministic
+    checkpoints (teacher / self / scheduled forcing, any objective) load with the JEPAConfig of
+    main, the planners and the official evaluator, which predate those fields. Noise-conditioned
+    models keep them and need this branch's jepa.py to load."""
+    out = asdict(cfg)
+    if not cfg.noise_cond:
+        for key in NOISE_KEYS:
+            out.pop(key)
+    return out
+
+
 def save_model(path, model, info):
-    torch.save(dict(state_dict=model.state_dict(), config=asdict(model.cfg), info=info), path)
+    torch.save(dict(state_dict=model.state_dict(), config=portable_config(model.cfg), info=info), path)
 
 
 def load_model(path, device='cpu'):

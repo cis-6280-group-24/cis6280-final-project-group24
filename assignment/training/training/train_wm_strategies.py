@@ -1,7 +1,15 @@
 """Finetune the StackJEPA predictor with a selectable training strategy on on-policy rollouts.
 
 Strategies (see wm_strategies.py and docs/experiments/wm_training_strategies.md):
-  teacher | self | scheduled | diffusion
+  teacher | self | scheduled | diffusion | diffusion-full
+
+Objectives (--objective, independent of the strategy):
+  prediction  the strategy's per-step latent MSE, weighted over the horizon by --horizon-weight
+              (uniform = the plain mean used so far; linear / exp / final emphasize late steps)
+  ranking     candidate-ranking loss only (--rank-loss listnet|pairwise), on open-loop rollouts of
+              --rank-candidates candidates of --rank-states states per step (needs --strategy self,
+              since the ranking rollout is the open-loop rollout)
+  combined    horizon-weighted prediction loss + --rank-weight x ranking loss
 
 Exactly as in Stage 4 (finetune_onpolicy.py), the encoder and projector stay frozen, so the latent
 space, the policy trained on it (including the three-frame policy) and all subgoal latents are
@@ -39,13 +47,20 @@ import torch
 from assignment.training.training.finetune_onpolicy import (
     Train, evaluate, freeze_for_training, goal_latents, load_shards,
 )
+from assignment.training.training import jepa
 from assignment.training.training.jepa import load_model, save_model, with_noise_conditioning
-from assignment.training.training.wm_strategies import SCHEDULES, STRATEGIES, schedule_value, strategy_loss
+from assignment.training.training.wm_strategies import (
+    HORIZON_WEIGHTS, OBJECTIVES, RANK_LOSSES, SCHEDULES, STRATEGIES, candidate_ranking, horizon_weights,
+    sample_candidates, schedule_value, strategy_loss,
+)
 
 # Settings that define a run; --resume refuses a last.pt whose values differ.
 RUN_KEYS = ('strategy', 'data', 'init', 'goals', 'steps', 'batch', 'lr', 'warmup', 'weight_decay', 'horizon',
             'seed', 'ss_schedule', 'ss_start', 'ss_end', 'ss_initial', 'ss_final', 'ss_detach', 'df_max_level',
-            'df_clean_prob', 'df_pred_level', 'df_sample_steps', 'test_fraction', 'budget', 'budget_seconds')
+            'df_clean_prob', 'df_pred_level', 'df_sample_steps', 'test_fraction', 'budget', 'budget_seconds',
+            'objective', 'horizon_weight', 'horizon_gamma', 'rank_loss', 'rank_weight', 'rank_states',
+            'rank_candidates', 'rank_temperature', 'precision')
+PRECISIONS = ('auto', 'fp32')
 
 
 def build_parser():
@@ -81,6 +96,23 @@ def build_parser():
     p.add_argument('--resume', action='store_true', help='Continue from <out>/last.pt')
     p.add_argument('--stop-at', type=int, default=None, help='End this invocation at step N (resume later)')
     p.add_argument('--device', default='cuda')
+    p.add_argument('--precision', choices=PRECISIONS, default='auto',
+                   help='auto: bfloat16 autocast on GPUs with native bf16 (the existing behaviour), float32 '
+                        'master weights and optimizer; fp32: no autocast (reference / debugging)')
+    g = p.add_argument_group('objective')
+    g.add_argument('--objective', choices=OBJECTIVES, default='prediction')
+    g.add_argument('--horizon-weight', choices=HORIZON_WEIGHTS, default='uniform',
+                   help='Weighting of the per-step prediction MSE over the horizon (normalized to mean 1)')
+    g.add_argument('--horizon-gamma', type=float, default=1.1, help='Ratio between consecutive step weights '
+                   'for --horizon-weight exp')
+    g.add_argument('--rank-loss', choices=RANK_LOSSES, default='listnet')
+    g.add_argument('--rank-weight', type=float, default=1.,
+                   help='Weight of the ranking loss for --objective combined')
+    g.add_argument('--rank-states', type=int, default=16, help='States per step for the ranking loss')
+    g.add_argument('--rank-candidates', type=int, default=16,
+                   help='Candidates per state for the ranking loss (capped at the recorded K; one is the anchor)')
+    g.add_argument('--rank-temperature', type=float, default=1.,
+                   help='Softmax / logistic temperature in units of the per-state true-cost std')
     g = p.add_argument_group('scheduled sampling')
     g.add_argument('--ss-schedule', choices=SCHEDULES, default='linear')
     g.add_argument('--ss-start', type=float, default=0., help='Fraction of training where the ramp starts')
@@ -121,6 +153,15 @@ def validate(p, args):
         p.error('--budget-seconds only applies to --budget time')
     if args.calibrate_steps < 1:
         p.error('--calibrate-steps must be positive')
+    if args.horizon_gamma <= 0:
+        p.error('--horizon-gamma must be positive')
+    if args.objective != 'prediction':
+        if args.rank_states < 1 or args.rank_candidates < 3 or args.rank_temperature <= 0:
+            p.error('need --rank-states >= 1, --rank-candidates >= 3 and a positive --rank-temperature')
+        if args.objective == 'ranking' and args.strategy != 'self':
+            p.error('--objective ranking trains only through the open-loop ranking rollout; use --strategy self')
+        if args.objective == 'combined' and args.rank_weight <= 0:
+            p.error('--objective combined needs a positive --rank-weight')
 
 
 def run_config(args):
@@ -183,6 +224,8 @@ def main(argv=None):
     args = p.parse_args(argv)
     validate(p, args)
     device = torch.device(args.device)
+    if args.precision == 'fp32':
+        jepa.AMP_OVERRIDE = torch.float32
     last_path = args.out/'last.pt'
     if last_path.exists() and not args.resume and not args.calibrate_only:
         raise SystemExit(f'{last_path} exists; pass --resume to continue it or choose a new --out')
@@ -211,12 +254,23 @@ def main(argv=None):
         else None
     calibration = None
     if args.calibrate_only or (args.budget == 'time' and st is None):
-        sec = calibrate(args, model, train, device, args.calibrate_steps)
+        if device.type == 'cuda':
+            torch.cuda.reset_peak_memory_stats(device)
+        try:
+            sec = calibrate(args, model, train, device, args.calibrate_steps)
+        except torch.cuda.OutOfMemoryError:
+            if not args.calibrate_only:
+                raise
+            print(json.dumps(dict(strategy=args.strategy, objective=args.objective, batch=args.batch, oom=True)),
+                  flush=True)
+            raise SystemExit(3)
         calibration = dict(sec_per_step=sec, calibrate_steps=args.calibrate_steps, device=str(device),
-                           gpu=torch.cuda.get_device_name(device) if device.type == 'cuda' else None)
+                           gpu=torch.cuda.get_device_name(device) if device.type == 'cuda' else None,
+                           **memory_profile(device, train))
         if args.calibrate_only:
             budgets = [args.budget_seconds] if args.budget_seconds else [3600., 4 * 3600., 12 * 3600.]
-            print(json.dumps(dict(strategy=args.strategy, **calibration, **compute_profile(args),
+            print(json.dumps(dict(strategy=args.strategy, objective=args.objective, batch=args.batch,
+                                  samples_per_s=round(args.batch / sec, 1), **calibration, **compute_profile(args),
                                   steps_for_seconds={str(b): max(1, int(b // sec)) for b in budgets})), flush=True)
             return
         args.steps = max(1, int(args.budget_seconds // sec))
@@ -233,6 +287,8 @@ def main(argv=None):
         1 + math.cos(math.pi * min(1., s / args.steps))))
     data_gen = torch.Generator(device).manual_seed(args.seed)
     strat_gen = torch.Generator(device).manual_seed(args.seed + 1)
+    # The ranking samples have their own stream, so prediction batches are identical across objectives.
+    rank_gen = torch.Generator(device).manual_seed(args.seed + 2)
     all_val, _ = load_shards(args.data, 'val')
     leaked = set(int(s) for s in train.seeds) & set(int(s) for s in all_val.get('seed', []))
     if leaked:
@@ -251,6 +307,7 @@ def main(argv=None):
         sched.load_state_dict(st['sched'])
         data_gen.set_state(st['data_gen'].cpu())
         strat_gen.set_state(st['strat_gen'].cpu())
+        rank_gen.set_state(st['rank_gen'].cpu())
         torch.set_rng_state(st['torch_rng'].cpu())
         if 'cuda_rng' in st and device.type == 'cuda':
             torch.cuda.set_rng_state(st['cuda_rng'].cpu(), device)
@@ -289,12 +346,13 @@ def main(argv=None):
         atomic_save(dict(step=step, best=best, run=run_config(args), config=asdict(model.cfg),
                          train_s=clock['train_s'], calibration=calibration,
                          model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(),
-                         data_gen=data_gen.get_state(), strat_gen=strat_gen.get_state(), **rng_state(device)),
+                         data_gen=data_gen.get_state(), strat_gen=strat_gen.get_state(),
+                         rank_gen=rank_gen.get_state(), **rng_state(device)),
                     last_path)
 
     try:
-        train_loop(args, model, train, params, opt, sched, data_gen, strat_gen, start, stop_at, emit, run_eval,
-                   save_last, clock)
+        train_loop(args, model, train, params, opt, sched, (data_gen, strat_gen, rank_gen), start, stop_at, emit,
+                   run_eval, save_last, clock)
     finally:
         log.close()
     if stop_at == args.steps:
@@ -308,18 +366,50 @@ def scheduled_prob(args, step):
                           args.ss_final)
 
 
-def train_step(args, model, train, params, opt, data_gen, strat_gen, prob):
-    """One optimizer step; returns (loss, per-step losses, gradient norm). The loss read syncs the GPU."""
+def objective_loss(args, model, train, gens, prob):
+    """(loss, per-step MSE (H,) for logging, extra log values) of one batch under --objective."""
+    data_gen, strat_gen, rank_gen = gens
     c, h = model.cfg.context, args.horizon
-    ctx, acts, tgt = train.sample(args.batch, data_gen)
-    per = strategy_loss(args.strategy, model, ctx, acts[:, :c - 1 + h], tgt[:, :h], prob=prob, generator=strat_gen,
-                        detach=args.ss_detach, max_level=args.df_max_level, clean_prob=args.df_clean_prob)
-    loss = per.mean()
+    extra, loss, per = {}, 0., None
+    if args.objective != 'ranking':
+        ctx, acts, tgt = train.sample(args.batch, data_gen)
+        per = strategy_loss(args.strategy, model, ctx, acts[:, :c - 1 + h], tgt[:, :h], prob=prob,
+                            generator=strat_gen, detach=args.ss_detach, max_level=args.df_max_level,
+                            clean_prob=args.df_clean_prob)
+        pred_loss = (horizon_weights(h, args.horizon_weight, args.horizon_gamma, per.device) * per).mean()
+        extra['pred_loss'] = pred_loss
+        loss = pred_loss
+    if args.objective != 'prediction':
+        ctx, past, chunks, tgt = sample_candidates(train, args.rank_states, args.rank_candidates, rank_gen)
+        rank, rank_per = candidate_ranking(model, ctx, past, chunks[:, :, :h], tgt[:, :, :h], args.rank_loss,
+                                           args.rank_temperature, rank_gen)
+        extra['rank_loss'] = rank
+        loss = rank if args.objective == 'ranking' else loss + args.rank_weight * rank
+        per = rank_per.detach() if per is None else per
+    return loss, per, extra
+
+
+def train_step(args, model, train, params, opt, gens, prob):
+    """One optimizer step; returns (loss, per-step losses, gradient norm, extra log values). The loss
+    read syncs the GPU."""
+    loss, per, extra = objective_loss(args, model, train, gens, prob)
     opt.zero_grad(set_to_none=True)
     loss.backward()
     grad = float(torch.nn.utils.clip_grad_norm_(params, 1.))
     opt.step()
-    return loss.item(), per.detach(), grad
+    return loss.item(), per.detach(), grad, {k: float(v) for k, v in extra.items()}
+
+
+def memory_profile(device, train):
+    """Peak memory of the steps measured since the last reset plus the GPU-resident dataset size (GiB)."""
+    if device.type != 'cuda':
+        return {}
+    gib = 2**30
+    data = sum(t.numel() * t.element_size() for t in (train.ctx, train.past, train.chunks, train.tgt))
+    return dict(peak_alloc_gib=round(torch.cuda.max_memory_allocated(device) / gib, 3),
+                peak_reserved_gib=round(torch.cuda.max_memory_reserved(device) / gib, 3),
+                data_gib=round(data / gib, 3),
+                total_gib=round(torch.cuda.get_device_properties(device).total_memory / gib, 3))
 
 
 def calibrate(args, model, train, device, steps, warmup=3):
@@ -330,12 +420,12 @@ def calibrate(args, model, train, device, steps, warmup=3):
     freeze_for_training(copy)
     params = [q for q in copy.parameters() if q.requires_grad]
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.weight_decay)
-    gens = [torch.Generator(device).manual_seed(args.seed + 10**6 + i) for i in range(2)]
+    gens = tuple(torch.Generator(device).manual_seed(args.seed + 10**6 + i) for i in range(3))
     prob = scheduled_prob(args, args.steps // 2)  # mid-training: the representative code path for the schedule
     times = []
     for _ in range(warmup + steps):
         t0 = time.perf_counter()
-        train_step(args, copy, train, params, opt, *gens, prob)
+        train_step(args, copy, train, params, opt, gens, prob)
         if device.type == 'cuda':
             torch.cuda.synchronize(device)
         times.append(time.perf_counter() - t0)
@@ -348,31 +438,40 @@ def calibrate(args, model, train, device, steps, warmup=3):
 def compute_profile(args):
     """Analytic per-step cost. Every strategy evaluates B*H predictor windows of C tokens forward and
     backward, so FLOPs per step match; strategies differ in how many of those calls must run one
-    after another (and hence in wall-clock time and activation memory)."""
+    after another (and hence in wall-clock time and activation memory). The ranking loss adds
+    rank_states * rank_candidates open-loop rollouts of H sequential steps (times the denoising
+    steps for full diffusion models)."""
+    pred = args.objective != 'ranking'
+    rank = args.objective != 'prediction'
     sequential = 1 if args.strategy in ('teacher', 'diffusion', 'diffusion-full') else args.horizon
-    return dict(windows_per_step=args.batch * args.horizon, sequential_predictor_calls=sequential)
+    windows = args.batch * args.horizon if pred else 0
+    if rank:
+        per_step = args.df_sample_steps if args.strategy == 'diffusion-full' else 1
+        windows += args.rank_states * args.rank_candidates * args.horizon * per_step
+        sequential = max(sequential if pred else 1, args.horizon * per_step)
+    return dict(windows_per_step=windows, sequential_predictor_calls=sequential)
 
 
-def train_loop(args, model, train, params, opt, sched, data_gen, strat_gen, start, stop_at, emit, run_eval,
-               save_last, clock):
+def train_loop(args, model, train, params, opt, sched, gens, start, stop_at, emit, run_eval, save_last, clock):
     if start == 0:
         emit(run_eval(0))
     t0, sums, n = time.time(), {}, 0
     for step in range(start + 1, stop_at + 1):
         prob = scheduled_prob(args, step - 1)
         ts = time.perf_counter()
-        loss, per, grad = train_step(args, model, train, params, opt, data_gen, strat_gen, prob)
+        loss, per, grad, extra = train_step(args, model, train, params, opt, gens, prob)
         sched.step()
         clock['train_s'] += time.perf_counter() - ts
-        for key, v in (('loss', loss), ('h1', float(per[0])), ('hlast', float(per[-1])), ('grad', grad)):
+        for key, v in (('loss', loss), ('h1', float(per[0])), ('hlast', float(per[-1])), ('grad', grad),
+                       *extra.items()):
             sums[key] = sums.get(key, 0.) + v
         n += 1
         if step % args.log_every == 0 or step == stop_at:
             emit(dict(step=step, lr=sched.get_last_lr()[0], prob=prob, sec_per_step=round((time.time() - t0) / n, 4),
                       train_s=round(clock['train_s'], 2), **{k: v / n for k, v in sums.items()}))
             t0, sums, n = time.time(), {}, 0
-        if step % args.eval_every == 0 or step == args.steps:
-            emit(run_eval(step))
+        if step % args.eval_every == 0 or step == args.steps or step == stop_at:
+            emit(run_eval(step))  # stop_at: a screening run (--stop-at) always ends with a scored checkpoint
         if step % args.save_every == 0 or step == stop_at:
             save_last(step)
 

@@ -536,5 +536,90 @@ class ScenePartitionTest(unittest.TestCase):
         self.assertTrue(smaller <= set(a['test']))  # nested: shrinking the test set never moves scenes into it
 
 
+
+class ObjectiveTest(unittest.TestCase):
+    def test_horizon_weights(self):
+        from assignment.training.training.wm_strategies import horizon_weights
+        for kind in ('uniform', 'linear', 'exp', 'final'):
+            w = horizon_weights(6, kind, 1.3)
+            self.assertAlmostEqual(float(w.mean()), 1., places=5)
+        self.assertTrue(torch.equal(horizon_weights(4, 'uniform'), torch.ones(4)))
+        self.assertTrue(close(horizon_weights(4, 'final'), torch.tensor([0., 0., 0., 4.])))
+        lin = horizon_weights(4, 'linear')
+        self.assertTrue(bool((lin[1:] > lin[:-1]).all()))
+
+    def test_ranking_loss_prefers_the_true_order(self):
+        from assignment.training.training.wm_strategies import ranking_loss
+        true = torch.tensor([[1., 2., 3., 4.], [4., 1., 3., 2.]])
+        for kind in ('listnet', 'pairwise'):
+            good = ranking_loss(true * 3 + 1, true, kind)
+            bad = ranking_loss(-true, true, kind)
+            self.assertLess(float(good), float(bad), kind)
+            self.assertAlmostEqual(float(ranking_loss(true, true * 100, kind)), float(ranking_loss(true / 100, true, kind)),
+                                   places=4)  # invariant to the scale of the true costs
+
+    def test_candidate_ranking_trains_only_the_predictor(self):
+        from assignment.training.training.wm_strategies import candidate_ranking
+        model = tiny_model()
+        freeze_for_training(model)
+        g = torch.Generator().manual_seed(3)
+        s, k, h = 3, 4, 3
+        ctx, past = torch.randn(s, C, D, generator=g), torch.randn(s, C - 1, A, generator=g)
+        chunks, tgt = torch.randn(s, k, h, A, generator=g), torch.randn(s, k, h, D, generator=g)
+        loss, per = candidate_ranking(model, ctx, past, chunks, tgt, 'listnet', 1., g)
+        self.assertEqual(per.shape, (h,))
+        loss.backward()
+        for name, q in model.named_parameters():
+            if name.startswith(('encoder.', 'projector.')):
+                self.assertIsNone(q.grad, name)
+        self.assertTrue(any(q.grad is not None and q.grad.abs().sum() > 0 for n, q in model.named_parameters()
+                            if n.startswith('predictor.')))
+
+
+class PortableCheckpointTest(unittest.TestCase):
+    def test_deterministic_checkpoints_omit_diffusion_fields(self):
+        from assignment.training.training.jepa import NOISE_KEYS
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'm.pt'
+            model = tiny_model()
+            save_model(path, model, {})
+            ck = torch.load(path, weights_only=False)
+            self.assertFalse(set(NOISE_KEYS) & set(ck['config']))  # loadable by main's JEPAConfig
+            self.assertEqual(asdict(load_model(path)[0].cfg), asdict(model.cfg))
+            noisy = with_noise_conditioning(model, torch.zeros(D), torch.ones(D), .1)
+            save_model(path, noisy, {})
+            ck = torch.load(path, weights_only=False)
+            self.assertTrue(ck['config']['noise_cond'])
+            self.assertAlmostEqual(load_model(path)[0].cfg.noise_pred_level, .1)
+
+
+class ObjectiveCLITest(unittest.TestCase):
+    setUp, tearDown, train = TrainCLITest.setUp, TrainCLITest.tearDown, TrainCLITest.train
+
+    def test_objectives_resume_exactly(self):
+        rank = ['--rank-states', '2', '--rank-candidates', '3']
+        cases = {'combined': ['--objective', 'combined', '--rank-weight', '.5', *rank, '--horizon-weight', 'linear'],
+                 'ranking': ['--objective', 'ranking', *rank, '--rank-loss', 'pairwise'],
+                 'hexp': ['--horizon-weight', 'exp', '--horizon-gamma', '1.5']}
+        for name, extra in cases.items():
+            with self.subTest(objective=name):
+                strategy = 'teacher' if name == 'hexp' else 'self'
+                self.train(f'{name}-full', strategy, *extra)
+                self.train(f'{name}-split', strategy, *extra, '--stop-at', '3')
+                self.train(f'{name}-split', strategy, *extra, '--resume')
+                a = torch.load(self.root / f'{name}-full' / 'final.pt', weights_only=False)
+                b = torch.load(self.root / f'{name}-split' / 'final.pt', weights_only=False)
+                for key in a['state_dict']:
+                    self.assertTrue(torch.equal(a['state_dict'][key], b['state_dict'][key]), key)
+                rows = [json.loads(x) for x in (self.root / f'{name}-full' / 'train-log.jsonl').read_text().splitlines()]
+                if name != 'hexp':
+                    self.assertTrue(any('rank_loss' in r for r in rows))
+
+    def test_ranking_objective_needs_self_forcing(self):
+        with self.assertRaises(SystemExit):
+            self.train('bad', 'teacher', '--objective', 'ranking', '--rank-candidates', '3')
+
+
+
 if __name__ == '__main__':
     unittest.main()

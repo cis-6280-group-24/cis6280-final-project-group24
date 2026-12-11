@@ -18,6 +18,13 @@ z_C..z_{C+H-1} reached by executing that chunk (the Stage 4 on-policy shards). E
              full diffusion forcing: the predicted token is noised too, the predictor denoises it,
              and every rollout step generates the next latent with a few denoising steps
 
+Objectives (train_wm_strategies --objective) combine a strategy's per-step MSE with a candidate
+ranking loss:
+
+  prediction  horizon-weighted MSE of the strategy (--horizon-weight uniform is the plain mean)
+  ranking     candidate-ranking loss only (horizon_weights / ranking_loss / candidate_ranking)
+  combined    horizon-weighted MSE + --rank-weight x ranking loss
+
 See docs/experiments/wm_training_strategies.md for the derivations and design notes.
 """
 import math
@@ -168,6 +175,97 @@ def diffusion_forcing_full(model, ctx, acts, tgt, generator=None, clean_prob=0.)
     with autocast(dtype):
         pred = model.predict(win(noisy[:, :-1]), win(act_emb), lv, win(noisy[:, 1:]), target_level)[:, -1]
     return (pred.float().view(tgt.shape)-tgt).square().mean(-1).mean(0)
+
+
+OBJECTIVES = ('prediction', 'ranking', 'combined')
+HORIZON_WEIGHTS = ('uniform', 'linear', 'exp', 'final')
+RANK_LOSSES = ('listnet', 'pairwise')
+
+
+def horizon_weights(h, kind='uniform', gamma=1.1, device=None):
+    """(h,) weights over rollout steps 1..h, normalized to mean 1 so every weighting keeps the
+    loss scale of the uniform mean (and hence the learning-rate meaning).
+
+      uniform  1 everywhere (the existing objective)
+      linear   proportional to the step index t (late steps count more)
+      exp      proportional to gamma**(t-1); gamma > 1 favours late, gamma < 1 early steps
+      final    only the last step (the latent the planner scores)"""
+    t = torch.arange(1, h+1, dtype=torch.float32, device=device)
+    if kind == 'uniform':
+        w = torch.ones_like(t)
+    elif kind == 'linear':
+        w = t
+    elif kind == 'exp':
+        if gamma <= 0:
+            raise ValueError('gamma must be positive')
+        w = float(gamma)**(t-1)
+    elif kind == 'final':
+        w = (t == h).float()
+    else:
+        raise ValueError(f'unknown horizon weighting {kind!r}; choose from {HORIZON_WEIGHTS}')
+    return w*h/w.sum()
+
+
+def sample_candidates(train, states, candidates, generator):
+    """`states` random train states with `candidates` of their K candidate chunks each, drawn
+    without replacement: ctx (S, C, D), past (S, C-1, A), chunks (S, k, H, A), tgt (S, k, H, D)."""
+    s = torch.randint(train.n, (states,), device=train.device, generator=generator)
+    k = min(int(candidates), train.k)
+    pick = torch.rand(states, train.k, device=train.device, generator=generator).argsort(1)[:, :k]
+    chunks = train.chunks[s[:, None], pick].float()
+    tgt = train.tgt[s[:, None], pick].float()
+    return train.ctx[s].float(), train.past[s].float(), chunks, tgt
+
+
+def ranking_loss(pred_cost, true_cost, kind='listnet', temperature=1.):
+    """Candidate-ranking loss for (S, k) predicted and true costs (lower is better).
+
+    Costs are divided by the per-state std of the true costs (detached), so the loss depends on
+    how candidates compare within a state, not on the absolute latent scale.
+      listnet   cross-entropy between softmax(-true/T) and softmax(-pred/T) over the candidates
+                (Cao et al., 2007): puts most weight on getting the best candidates right
+      pairwise  mean logistic loss over candidate pairs with distinct true costs (RankNet,
+                Burges et al., 2005): every pair counts equally"""
+    scale = true_cost.std(1, keepdim=True).clamp(min=1e-6).detach()*float(temperature)
+    pred, true = pred_cost/scale, true_cost/scale
+    if kind == 'listnet':
+        target = torch.softmax(-true, 1)
+        return -(target*torch.log_softmax(-pred, 1)).sum(1).mean()
+    if kind == 'pairwise':
+        dt = true[:, :, None]-true[:, None]
+        dp = pred[:, :, None]-pred[:, None]
+        upper = torch.ones_like(dt[0], dtype=torch.bool).triu(1)
+        valid = (dt != 0) & upper
+        loss = torch.nn.functional.softplus(-torch.sign(dt)*dp)
+        return (loss*valid).sum()/valid.sum().clamp(min=1)
+    raise ValueError(f'unknown ranking loss {kind!r}; choose from {RANK_LOSSES}')
+
+
+def candidate_ranking(model, ctx, past, chunks, tgt, kind='listnet', temperature=1., anchor_gen=None):
+    """Ranking loss over the candidates of each state, plus their per-step MSE (H,) for logging.
+
+    Every candidate is rolled out open loop and differentiably from the real context, exactly as the
+    planner does at inference (finetune_onpolicy.rollout, so noise-conditioned and full diffusion
+    models use their own rollout path). Train shards carry no subgoal index (the collector records
+    one only on val scenes), so the ranking target is an anchor: the true final latent of one
+    randomly chosen candidate of the same state. Candidates are ranked by squared distance of their
+    final latent to the anchor (true vs predicted), the same cost form the planner uses with the
+    subgoal latent; the anchor's own candidate is excluded from the list. Validation still scores
+    ranking against the real subgoals (agree / pairwise / regret)."""
+    s, k, h = chunks.shape[:3]
+    if k < 3:
+        raise ValueError('the ranking loss needs at least 3 candidates per state (one is the anchor)')
+    acts = torch.cat([past[:, None].expand(-1, k, -1, -1), chunks], 2).flatten(0, 1)
+    pred = rollout(model, ctx[:, None].expand(-1, k, -1, -1).flatten(0, 1), acts, h, grad=True).view(s, k, h, -1)
+    per = (pred-tgt).square().mean(-1).mean((0, 1))
+    a = torch.randint(k, (s,), device=tgt.device, generator=anchor_gen)
+    anchor = tgt[torch.arange(s, device=tgt.device), a, -1]
+    keep = torch.arange(k, device=tgt.device)[None] != a[:, None]
+    rest = keep.nonzero()[:, 1].view(s, k-1)
+    rows = torch.arange(s, device=tgt.device)[:, None]
+    true_cost = (tgt[rows, rest, -1]-anchor[:, None]).square().sum(-1)
+    pred_cost = (pred[rows, rest, -1]-anchor[:, None]).square().sum(-1)
+    return ranking_loss(pred_cost, true_cost, kind, temperature), per
 
 
 def strategy_loss(name, model, ctx, acts, tgt, *, prob=0., generator=None, detach=False, max_level=1.,

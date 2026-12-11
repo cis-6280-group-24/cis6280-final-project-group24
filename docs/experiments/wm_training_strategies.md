@@ -12,12 +12,14 @@ infrastructure. No training run, data collection, or simulator benchmark has bee
 | `assignment/training/training/jepa.py` | Optional noise-level conditioning for diffusion forcing (off by default) |
 | `assignment/training/training/finetune_onpolicy.py` | Shared rollout and metrics (adds `pairwise`, `per_step`, `final`, `mean`) |
 | `assignment/training/data/collect_onpolicy.py` | Now gives multi-frame policies their full history, plus `--noise-scale` |
-| `tests/test_wm_strategies.py` | 24 CPU unit tests |
+| `tests/test_wm_strategies.py` | CPU unit tests |
+| `scripts/wm_experiments/` | Launcher for the 96 GB GPU (screen/extend, equal steps/compute, bench, aggregation, closed-loop hand-off); see its README |
 
 ## Shared setup
 
-Every strategy starts from the same checkpoint (normally `smwm-c3/pretrain.pt`) and trains the
-same parameters on the same data.
+Every strategy starts from the same checkpoint and trains the same parameters on the same data.
+Any `load_model` checkpoint works as `--init`: the released finetuned `smwm-c3/model.pt` (the
+launcher default; no pretraining needed) or `smwm-c3/pretrain.pt` (a Stage 4 rerun from scratch).
 
 - **Trained:** the predictor, its output projection (BatchNorm kept in eval mode) and the action
   encoder. For diffusion forcing, also a new noise-level embedding that starts at zero.
@@ -206,6 +208,67 @@ converted model rolls out exactly like its parent (tested).
 - `evaluate_wm_strategies --sample-steps` changes the number of denoising steps without
   retraining, which makes the accuracy/speed trade-off easy to measure.
 
+## Objectives: horizon weighting and candidate ranking
+
+`--objective` is independent of `--strategy`:
+
+| Objective | Loss |
+|---|---|
+| `prediction` (default) | $\frac1H\sum_t w_t\,\mathrm{MSE}_t$ of the strategy, with weights from `--horizon-weight` normalized to mean 1 |
+| `ranking` | Candidate-ranking loss only (needs `--strategy self`) |
+| `combined` | prediction loss + `--rank-weight` × ranking loss |
+
+**Horizon weights:**
+
+- `uniform`: the plain mean used until now.
+- `linear`: $w_t \propto t$.
+- `exp`: $w_t \propto \gamma^{t-1}$, with `--horizon-gamma`.
+- `final`: only the last step, which is the latent the planner scores.
+
+Because the weights have mean 1, the learning rate keeps its meaning.
+
+**Ranking loss.** Each step draws `--rank-states` train states and `--rank-candidates` of their
+recorded candidate chunks.
+
+1. Every candidate is rolled out open loop and differentiably from the real context, the same
+   rollout the planner runs (`finetune_onpolicy.rollout`).
+2. Candidates are ranked by the squared distance of their final latent to a target, comparing the
+   true final latents with the predicted ones.
+3. `--rank-loss listnet` applies a softmax cross-entropy between the true and predicted orderings;
+   it weights the best candidates most. `--rank-loss pairwise` applies a logistic loss over every
+   pair with distinct true costs.
+4. Costs are divided by the per-state standard deviation of the true costs (times
+   `--rank-temperature`), so only the within-state comparison matters.
+
+**Why an anchor instead of the subgoal.** The collector records a subgoal index only on val scenes,
+so train states have no subgoal. The training target is therefore an **anchor**: the true final
+latent of one randomly chosen candidate of the same state, which is then excluded from the list.
+This teaches the predictor to preserve how candidate outcomes are arranged relative to each
+other. Validation still measures ranking against the real subgoals (`agree`, `pairwise`,
+`regret`), so it is the arbiter of whether the proxy helps.
+
+The ranking batches come from their own RNG stream. Prediction batches are therefore identical
+across objectives for a given seed. The ranking loss adds rank_states × rank_candidates
+sequential rollouts per step; `compute_profile` and `bench` account for this.
+
+## Inference with the diffusion variants
+
+**Simplified diffusion forcing** stays a deterministic predictor. Self-predicted history tokens are
+tagged with `noise_pred_level`, and the rollout costs the same as the released model's.
+
+**Full diffusion forcing is not interchangeable with the deterministic predictor:**
+
+- `next_latent` integrates `noise_sample_steps` Euler steps of the rectified-flow ODE per
+  predicted latent. The planner's world-model cost therefore grows by that factor, which matters
+  for the 3× compute limit.
+- The latent it produces is a deterministic ODE sample from the latent mean, not a conditional
+  mean.
+
+Both diffusion kinds need this branch's `jepa.py` to load. Deterministic checkpoints are saved
+without the diffusion config fields (`jepa.portable_config`), so they load on `main` and in the
+official evaluator unchanged. The planner itself needs no code change: `agent.py` calls
+`StackJEPA.rollout`, which dispatches to `next_latent`.
+
 ## Comparability
 
 | | teacher | self | scheduled | diffusion | diffusion-full |
@@ -327,9 +390,9 @@ on the select scenes are not a fair comparison for `model.pt`.
 
 ## Commands
 
-The study needs `checkpoints/jepa/smwm-c3/pretrain.pt` and `dataset/onpolicy-smwm-c3/` from the
-course Hugging Face repositories; the Stage 4 section of `assignment/training/README.md` explains
-how to get them. Neither is downloaded on this machine yet.
+The study needs `dataset/onpolicy-smwm-c3/`, the val goals, and an init checkpoint
+(`checkpoints/jepa/smwm-c3/model.pt`, or `pretrain.pt`). `scripts/wm_experiments/README.md` lists
+the exact files and provides automated suites. The commands below run single strategies by hand.
 
 **Train.** Run from the repository root. Only `--strategy` and its own options differ between
 runs:
@@ -393,6 +456,12 @@ summary numbers.
 **Test on the planner.** Pass a trained world model to the existing planner runner as its world
 model. For example, `GoalPlanningAgent(..., world_model='runs/wm/diffusion/final.pt')` keeps the
 three-frame policy and swaps only the predictor.
+
+`python -m scripts.wm_experiments.closed_loop check|commands` does two things:
+
+- It verifies that the frozen tensors are bit-identical to the released model.
+- It prints the official-evaluator commands for s4a + GoalPlanningAgent with the new world model,
+  plus the paired comparison against the released-world-model runs.
 
 **Unit tests:**
 
