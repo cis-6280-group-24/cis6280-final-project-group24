@@ -75,11 +75,19 @@ precision, initialization and schedules across comparable runs.
 B2 uses an ephemeral askpass helper and child environment. No credential-bearing URL, Git
 config, token file on Drive, or token output is created. The token reference is cleared afterward.
 
-B3 constrains installed distribution versions, installs only Hugging Face/plotting/psutil
+B3 constrains only installed PyTorch-family, NVIDIA CUDA, Triton and NumPy versions,
+normalizing package names and selecting one version per name. It installs Hugging Face/plotting/psutil
 requirements, then installs the project editable with --no-deps --no-build-isolation.
 It preserves existing torch/numpy/CUDA and does not run setup.sh or either lockfile.
 An incompatible runtime fails dependency resolution rather than replacing working CUDA.
 A recent compatible torch and setuptools backend are assumed.
+
+Colab can expose multiple distribution metadata entries for a package. Pinning every entry
+previously produced contradictory packaging==24.0 and packaging==26.4 requirements. B3 now
+leaves unrelated packages out of the constraints and deduplicates the protected stack. It also
+captures and prints pip output before raising an error. For an already-uploaded notebook,
+replace only B3 with the corrected cell; no re-clone, runtime reset or data download is needed.
+The package snapshot is checked after setup even when a pip command fails.
 
 T4 lacks native BF16. The notebook forces FP32 for training, goal encoding and evaluation.
 FP16 training is deliberately not enabled without gradient scaling. Explicit FP32 disables

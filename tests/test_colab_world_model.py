@@ -231,6 +231,30 @@ class WorkflowTest(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 colab.import_archive(archive, tmp)
 
+    def test_setup_deduplicates_protected_stack_and_excludes_packaging(self):
+        # Execute only the pure metadata helper, never pip or the notebook's setup body.
+        import ast
+        import re
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        path = Path(__file__).parents[1] / 'assignment/training/colab_world_model.ipynb'
+        notebook = json.loads(path.read_text())
+        source = ''.join(next(c for c in notebook['cells'] if c['id'] == 'b3')['source'])
+        helper = next(node for node in ast.parse(source).body
+                      if isinstance(node, ast.FunctionDef) and node.name == 'protected_versions')
+        entries = [SimpleNamespace(metadata={'Name': name}, version=version) for name, version in (
+            ('packaging', '24.0'), ('Packaging', '26.4'), ('Torch', '2.9.0'), ('torch', '2.10.0'),
+            ('numpy', '2.2.0'), ('nvidia_cublas_cu12', '12.8.4'), ('nvidia-cublas-cu12', '12.8.4'),
+            ('triton', '3.6.0'), ('torchvision', '0.25.0'),
+        )]
+        installed = {'torch': '2.10.0', 'numpy': '2.2.0', 'nvidia-cublas-cu12': '12.8.4',
+                     'triton': '3.6.0', 'torchvision': '0.25.0'}
+        metadata = SimpleNamespace(distributions=lambda: entries, version=Mock(side_effect=installed.__getitem__))
+        namespace = {'metadata': metadata, 're': re}
+        exec(compile(ast.Module(body=[helper], type_ignores=[]), '<setup-helper>', 'exec'), namespace)
+        self.assertEqual(namespace['protected_versions'](), installed)
+        self.assertEqual(metadata.version.call_count, len(installed))
+        self.assertNotIn('packaging', [call.args[0] for call in metadata.version.call_args_list])
     def test_notebook_is_unexecuted_and_dangerous_cells_have_fresh_gates(self):
         path = Path(__file__).parents[1] / 'assignment/training/colab_world_model.ipynb'
         notebook = json.loads(path.read_text())

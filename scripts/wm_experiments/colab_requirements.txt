@@ -1,4 +1,4 @@
-# Keep Colab's torch/CUDA stack. The notebook constrains every installed package version.
+# Keep Colab's torch/CUDA stack. The notebook constrains the installed PyTorch/CUDA/NumPy stack.
 huggingface_hub>=0.26,<2
 matplotlib>=3.9,<4
 psutil>=5.9,<8
