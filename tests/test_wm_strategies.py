@@ -490,6 +490,40 @@ class TrainCLITest(unittest.TestCase):
                                           '--steps', '1', '--horizon', '3'])
 
 
+class VisualizationTest(unittest.TestCase):
+    def test_metric_helpers(self):
+        from assignment.training.training.visualize_wm_strategies import bootstrap, per_state_ranking, spearman
+        true = np.array([[1., 2., 3.], [3., 2., 1.]])
+        pair, top1 = per_state_ranking(np.array([[1., 2., 3.], [1., 2., 3.]]), true)
+        self.assertTrue(np.allclose(pair, [1., 0.]) and np.allclose(top1, [1., 0.]))
+        mean, lo, hi = bootstrap(np.ones((20, 3)))
+        self.assertTrue(np.allclose(mean, 1) and np.allclose(lo, 1) and np.allclose(hi, 1))
+        self.assertAlmostEqual(spearman(np.arange(5.), np.arange(5.) ** 3), 1.)
+
+    def test_figures_and_tables_are_written(self):
+        from assignment.training.training import visualize_wm_strategies as viz
+        with tempfile.TemporaryDirectory() as tmp:
+            r = Path(tmp)
+            write_dataset(r)
+            other = tiny_model(seed=1)
+            save_model(r / 'other.pt', other, {})
+            args = ['--data', str(r), '--goals', str(r / 'goals.npz'), '--device', 'cpu', '--split', 'all',
+                    '--model', f'a={r / "init.pt"}', '--model', f'b={r / "other.pt"}', '--examples', '3',
+                    '--out', str(r / 'fig')]
+            viz.main(args)
+            for stem in ('error_by_horizon', 'latent_trajectories', 'ranking_scatter', 'ranking_summary'):
+                self.assertGreater((r / 'fig' / f'{stem}.png').stat().st_size, 5000, stem)
+                self.assertTrue((r / 'fig' / f'{stem}.csv').exists(), stem)
+            meta = json.loads((r / 'fig' / 'figures.json').read_text())
+            self.assertEqual(len(meta['examples']), 3)
+            self.assertEqual(len({e['scene'] for e in meta['examples']}), 3)  # distinct scenes
+            self.assertEqual(meta['colors'], {'a': viz.SERIES[0], 'b': viz.SERIES[1]})
+            rows = (r / 'fig' / 'error_by_horizon.csv').read_text().splitlines()
+            self.assertEqual(len(rows), 1 + 2 * 4)  # header + 2 models x 4 steps
+            with self.assertRaises(SystemExit):
+                viz.main(args)  # never overwrites
+
+
 class ScenePartitionTest(unittest.TestCase):
     def test_partition_is_deterministic_and_disjoint(self):
         seeds = list(range(100000, 100300))

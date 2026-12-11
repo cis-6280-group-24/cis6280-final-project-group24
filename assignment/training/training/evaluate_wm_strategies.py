@@ -46,6 +46,23 @@ def table(rows):
     return '\n'.join(lines)
 
 
+def load_models(specs):
+    """[(name, path, model on CPU, info)] for NAME=PATH specs."""
+    return [(name, path, *load_model(path, 'cpu')) for name, path in specs]
+
+
+def resolve_test_fraction(loaded, requested=None):
+    """The test fraction the trained checkpoints were split with; refuses mixtures and overrides that
+    would move model-selection scenes into the test set. Baselines carry none (default 0.5)."""
+    stored = {info['run']['test_fraction'] for _, _, _, info in loaded if 'test_fraction' in info.get('run', {})}
+    if len(stored) > 1:
+        raise SystemExit(f'checkpoints were trained with different test splits: {sorted(stored)}')
+    if requested is not None and stored and stored != {requested}:
+        raise SystemExit(f'--test-fraction {requested} differs from training ({stored.pop()}); the test '
+                         'scenes would overlap scenes used for model selection')
+    return requested if requested is not None else (stored.pop() if stored else .5)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--data', type=Path, required=True)
@@ -64,14 +81,8 @@ def main(argv=None):
     args = p.parse_args(argv)
     if args.out is not None and args.out.exists():
         raise SystemExit(f'{args.out} exists; results are never overwritten')
-    loaded = [(name, path, *load_model(path, 'cpu')) for name, path in args.model]
-    stored = {info['run']['test_fraction'] for _, _, _, info in loaded if 'test_fraction' in info.get('run', {})}
-    if len(stored) > 1:
-        raise SystemExit(f'checkpoints were trained with different test splits: {sorted(stored)}')
-    if args.test_fraction is not None and stored and stored != {args.test_fraction}:
-        raise SystemExit(f'--test-fraction {args.test_fraction} differs from training ({stored.pop()}); the test '
-                         'scenes would overlap scenes used for model selection')
-    fraction = args.test_fraction if args.test_fraction is not None else (stored.pop() if stored else .5)
+    loaded = load_models(args.model)
+    fraction = resolve_test_fraction(loaded, args.test_fraction)
     rows, val = {}, None
     for name, path, model, info in loaded:
         model = model.to(args.device)

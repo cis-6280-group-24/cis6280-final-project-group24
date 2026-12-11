@@ -91,10 +91,11 @@ def goal_latents(model, goals, seeds, device):
 
 
 @torch.no_grad()
-def evaluate(model, val, goal, true, device, chunk=256):
+def val_rollouts(model, val, device, chunk=256):
+    """Yield (state slice, predicted latents (n, K, H, D), true latents (n, K, H, D)) for every val
+    state and candidate, rolled out open loop from the real context."""
     model.eval()
     s, k = val['chunks'].shape[:2]
-    finals, err = [], []
     for i in range(0, s, chunk):
         sl = slice(i, min(i + chunk, s))
         n = sl.stop - sl.start
@@ -102,7 +103,13 @@ def evaluate(model, val, goal, true, device, chunk=256):
         ctx, past, chunks, tgt = get('ctx'), get('past'), get('chunks'), get('tgt')
         acts = torch.cat([past[:, None].expand(-1, k, -1, -1), chunks], 2).flatten(0, 1)
         pred = rollout(model, ctx[:, None].expand(-1, k, -1, -1).flatten(0, 1), acts, chunks.size(2))
-        pred = pred.view(n, k, *pred.shape[1:])
+        yield sl, pred.view(n, k, *pred.shape[1:]), tgt
+
+
+@torch.no_grad()
+def evaluate(model, val, goal, true, device, chunk=256):
+    finals, err = [], []
+    for _, pred, tgt in val_rollouts(model, val, device, chunk):
         finals.append(pred[:, :, -1])
         err.append((pred - tgt).square().mean(-1).flatten(0, 1))
     final, err = torch.cat(finals), torch.cat(err)

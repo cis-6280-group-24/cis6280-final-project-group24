@@ -367,6 +367,29 @@ python -m assignment.training.training.evaluate_wm_strategies \
   --out runs/wm/eval-final.json
 ```
 
+**Visualize.** Produce figures on the same held-out test scenes. The test-split rules are the same
+as for evaluation, the output folder is never overwritten, and there's a limit of 8 models per
+run, one fixed color each, in `--model` order:
+
+```bash
+python -m assignment.training.training.visualize_wm_strategies \
+  --data dataset/onpolicy-smwm-c3 --goals dataset/goals/scripted-val300-every80/goals.npz \
+  --model released=checkpoints/jepa/smwm-c3/model.pt --model teacher=runs/wm/teacher/final.pt \
+  --model self=runs/wm/self/final.pt --model ss-cosine=runs/wm/scheduled-cosine/final.pt \
+  --model diffusion=runs/wm/diffusion/final.pt --model diffusion-full=runs/wm/diffusion-full/final.pt \
+  --examples 4 --out runs/wm/figures-test
+```
+
+| File | Shows |
+|---|---|
+| `error_by_horizon.png` | Latent MSE at each of the 16 rollout steps per model, with a 95% bootstrap band over states. This is where exposure bias appears, as error growing with depth. |
+| `latent_trajectories.png` | For example states from distinct scenes: the real context, the actual latent path of the truly best candidate (ink), each model's predicted path (colors) and the subgoal, projected onto the first two principal components of the actual latents |
+| `ranking_scatter.png` | Every candidate's predicted vs true subgoal distance, z-scored within its state so only the ordering matters, one panel per model, with Spearman ρ and pairwise accuracy |
+| `ranking_summary.png` | Pairwise accuracy and top-1 agreement per model with 95% bootstrap intervals over states, against chance |
+
+Each figure has a CSV with its data, and `figures.json` records the scenes, examples, colors and
+summary numbers.
+
 **Test on the planner.** Pass a trained world model to the existing planner runner as its world
 model. For example, `GoalPlanningAgent(..., world_model='runs/wm/diffusion/final.pt')` keeps the
 three-frame policy and swaps only the predictor.
