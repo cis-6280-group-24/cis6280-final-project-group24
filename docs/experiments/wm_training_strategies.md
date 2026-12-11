@@ -161,9 +161,39 @@ Settings shared by every strategy: data shards, `--init`, `--batch 256`, `--lr 1
 weight decay 1e-3, 1,000-step warmup then cosine decay), `--horizon 16`, `--steps 60000`, gradient
 clipping at 1.0, and `--seed`.
 
-The runs therefore see the **same number of samples, not the same compute**. `sec_per_step` is
-logged so the comparison can report wall time. To compare at equal compute, change `--steps` for
-every method. That also changes the learning-rate schedule, so treat it as a separate study.
+### Equal steps or equal compute
+
+Every strategy evaluates the same B·H predictor windows forward and backward per step, so **FLOPs
+per step are essentially equal**. What differs is how many of those calls must run one after
+another: teacher and diffusion forcing make one batched call, while self-forcing and scheduled
+sampling make H sequential calls. That changes wall-clock time and activation memory, not
+arithmetic. Two comparison modes are supported:
+
+| Mode | Flags | What is equal |
+|---|---|---|
+| Equal training steps (default) | `--budget steps --steps 60000` | Samples, optimizer updates, FLOPs |
+| Equal compute | `--budget time --budget-seconds 14400` | Measured training time on the GPU |
+
+**How `--budget time` works:**
+
+1. Before training, it times `--calibrate-steps` steps (default 30, after 3 warm-up steps) on a
+   throwaway copy of the model and optimizer. Its generators are separate and the global RNG is
+   restored, so calibration doesn't change the run. A test checks that the weights come out
+   identical to an equal-steps run of the same length.
+2. It sets the step count to $\lfloor \text{budget} / \text{median sec per step} \rfloor$.
+3. The learning-rate schedule and the scheduled-sampling ramp then run over that step count, so
+   every strategy goes through a complete schedule within its budget.
+
+The resolved step count and the calibration (seconds per step, device, GPU name) are stored in
+`run.json` and `last.pt`. `--resume` reuses them rather than recalibrating.
+
+Calibration includes only training steps, not evaluation or checkpointing. Run every strategy on
+the same idle GPU. To plan a study first, `--calibrate-only` prints each strategy's seconds per
+step and its step counts for a few budgets without writing anything.
+
+Every log row also records the cumulative training time, `train_s`, and `final.pt` stores it.
+Equal-steps runs can therefore also be compared at matching training times after the fact, using
+`latest.pt` snapshots or the evaluation rows.
 
 Every run's settings are written to `run.json`, including the exact list of shard files. Training
 reads the shards once and never reloads them, so all methods see an identical dataset.

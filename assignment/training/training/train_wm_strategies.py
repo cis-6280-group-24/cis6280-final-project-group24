@@ -24,6 +24,7 @@ Example:
     --goals dataset/goals/scripted-val300-every80/goals.npz --out runs/wm-scheduled-cosine
 """
 import argparse
+from copy import deepcopy
 from dataclasses import asdict
 import hashlib
 import json
@@ -44,7 +45,7 @@ from assignment.training.training.wm_strategies import SCHEDULES, STRATEGIES, sc
 # Settings that define a run; --resume refuses a last.pt whose values differ.
 RUN_KEYS = ('strategy', 'data', 'init', 'goals', 'steps', 'batch', 'lr', 'warmup', 'weight_decay', 'horizon',
             'seed', 'ss_schedule', 'ss_start', 'ss_end', 'ss_initial', 'ss_final', 'ss_detach', 'df_max_level',
-            'df_clean_prob', 'df_pred_level', 'test_fraction')
+            'df_clean_prob', 'df_pred_level', 'test_fraction', 'budget', 'budget_seconds')
 
 
 def build_parser():
@@ -54,7 +55,16 @@ def build_parser():
     p.add_argument('--init', type=Path, required=True, help='World model to start from (e.g. smwm-c3/pretrain.pt)')
     p.add_argument('--goals', type=Path, required=True, help='Subgoal file covering the val shards')
     p.add_argument('--out', type=Path, required=True)
-    p.add_argument('--steps', type=int, default=60000)
+    p.add_argument('--steps', type=int, default=60000, help='Optimizer steps (--budget steps)')
+    p.add_argument('--budget', choices=('steps', 'time'), default='steps',
+                   help='steps: every strategy trains --steps steps (equal samples and FLOPs); time: each strategy '
+                        'gets --budget-seconds of measured training time, converted once into a step count by a '
+                        'short calibration (equal wall-clock compute)')
+    p.add_argument('--budget-seconds', type=float, default=None, help='Training-time budget for --budget time '
+                   '(evaluation and checkpointing are excluded)')
+    p.add_argument('--calibrate-steps', type=int, default=30, help='Timed steps for --budget time')
+    p.add_argument('--calibrate-only', action='store_true',
+                   help='Measure seconds per step, print the step counts for --budget-seconds, and exit')
     p.add_argument('--batch', type=int, default=256)
     p.add_argument('--lr', type=float, default=1e-4)
     p.add_argument('--warmup', type=int, default=1000)
@@ -98,8 +108,12 @@ def validate(p, args):
         p.error('need 0 < --df-max-level <= 1, 0 <= --df-clean-prob < 1, 0 <= --df-pred-level <= 1')
     if not 0 <= args.test_fraction < 1:
         p.error('--test-fraction must lie in [0, 1)')
-    if args.stop_at is not None and not 1 <= args.stop_at <= args.steps:
-        p.error('--stop-at must lie in [1, --steps]')
+    if args.budget == 'time' and not (args.budget_seconds and args.budget_seconds > 0):
+        p.error('--budget time needs a positive --budget-seconds')
+    if args.budget == 'steps' and args.budget_seconds is not None:
+        p.error('--budget-seconds only applies to --budget time')
+    if args.calibrate_steps < 1:
+        p.error('--calibrate-steps must be positive')
 
 
 def run_config(args):
@@ -162,10 +176,8 @@ def main(argv=None):
     args = p.parse_args(argv)
     validate(p, args)
     device = torch.device(args.device)
-    stop_at = args.stop_at or args.steps
-    args.out.mkdir(parents=True, exist_ok=True)
     last_path = args.out/'last.pt'
-    if last_path.exists() and not args.resume:
+    if last_path.exists() and not args.resume and not args.calibrate_only:
         raise SystemExit(f'{last_path} exists; pass --resume to continue it or choose a new --out')
     torch.manual_seed(args.seed)
 
@@ -184,6 +196,26 @@ def main(argv=None):
         noise_stats = dict(mean=flat.mean(0).tolist(), std=flat.std(0).tolist())
         model = with_noise_conditioning(model, noise_stats['mean'], noise_stats['std'], args.df_pred_level)
     freeze_for_training(model)
+    st = torch.load(last_path, map_location=device, weights_only=False) if args.resume and last_path.exists() \
+        else None
+    calibration = None
+    if args.calibrate_only or (args.budget == 'time' and st is None):
+        sec = calibrate(args, model, train, device, args.calibrate_steps)
+        calibration = dict(sec_per_step=sec, calibrate_steps=args.calibrate_steps, device=str(device),
+                           gpu=torch.cuda.get_device_name(device) if device.type == 'cuda' else None)
+        if args.calibrate_only:
+            budgets = [args.budget_seconds] if args.budget_seconds else [3600., 4 * 3600., 12 * 3600.]
+            print(json.dumps(dict(strategy=args.strategy, **calibration, **compute_profile(args),
+                                  steps_for_seconds={str(b): max(1, int(b // sec)) for b in budgets})), flush=True)
+            return
+        args.steps = max(1, int(args.budget_seconds // sec))
+    elif args.budget == 'time':
+        args.steps = st['run']['steps']  # resolved once, at the start of the run
+        calibration = st.get('calibration')
+    stop_at = args.stop_at or args.steps
+    if not 1 <= stop_at <= args.steps:
+        raise SystemExit(f'--stop-at must lie in [1, {args.steps}]')
+    args.out.mkdir(parents=True, exist_ok=True)
     params = [q for q in model.parameters() if q.requires_grad]
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.weight_decay)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1., (s + 1) / args.warmup) * 0.5 * (
@@ -197,9 +229,8 @@ def main(argv=None):
     partition = scene_partition(all_val['seed'], args.test_fraction)
     val, goal, true = prepare_val(model, args.data, args.goals, device, 'select', args.test_fraction)
 
-    start, best = 0, math.inf
-    if args.resume and last_path.exists():
-        st = torch.load(last_path, map_location=device, weights_only=False)
+    start, best, clock = 0, math.inf, dict(train_s=0.)
+    if st is not None:
         if st['run'] != run_config(args):
             raise SystemExit(f'{last_path} was written by a different run:\n{st["run"]}\nvs\n{run_config(args)}')
         if st['config'] != asdict(model.cfg):
@@ -212,7 +243,7 @@ def main(argv=None):
         torch.set_rng_state(st['torch_rng'].cpu())
         if 'cuda_rng' in st and device.type == 'cuda':
             torch.cuda.set_rng_state(st['cuda_rng'].cpu(), device)
-        start, best = st['step'], st['best']
+        start, best, clock['train_s'] = st['step'], st['best'], st.get('train_s', 0.)
         freeze_for_training(model)
         if start >= stop_at:
             print(json.dumps(dict(already_at=start, stop_at=stop_at)), flush=True)
@@ -221,7 +252,8 @@ def main(argv=None):
     run = dict(run=run_config(args), config=asdict(model.cfg), train_states=train.n, candidates=train.k,
                data_horizon=data_h, select_states=len(val['seed']), select_scenes=partition['select'],
                test_scenes=partition['test'], shards=[str(f) for f in train.files],
-               trainable=sum(q.numel() for q in params), noise_stats=noise_stats, resumed_from=start or None)
+               trainable=sum(q.numel() for q in params), noise_stats=noise_stats, resumed_from=start or None,
+               compute=dict(compute_profile(args), calibration=calibration))
     (args.out / ('run.json' if start == 0 else f'run-resume{start:06d}.json')).write_text(json.dumps(run, indent=1))
     meta = dict(info, onpolicy=str(args.data), init=str(args.init), strategy=args.strategy, run=run_config(args))
     log = open(args.out / 'train-log.jsonl', 'a')
@@ -244,43 +276,89 @@ def main(argv=None):
 
     def save_last(step):
         atomic_save(dict(step=step, best=best, run=run_config(args), config=asdict(model.cfg),
+                         train_s=clock['train_s'], calibration=calibration,
                          model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(),
                          data_gen=data_gen.get_state(), strat_gen=strat_gen.get_state(), **rng_state(device)),
                     last_path)
 
     try:
         train_loop(args, model, train, params, opt, sched, data_gen, strat_gen, start, stop_at, emit, run_eval,
-                   save_last)
+                   save_last, clock)
     finally:
         log.close()
     if stop_at == args.steps:
-        save_model(args.out / 'final.pt', model, dict(meta, step=args.steps))
+        save_model(args.out / 'final.pt', model, dict(meta, step=args.steps, train_s=round(clock['train_s'], 2)))
+
+
+def scheduled_prob(args, step):
+    if args.strategy != 'scheduled':
+        return 0.
+    return schedule_value(step, args.steps, args.ss_schedule, args.ss_start, args.ss_end, args.ss_initial,
+                          args.ss_final)
+
+
+def train_step(args, model, train, params, opt, data_gen, strat_gen, prob):
+    """One optimizer step; returns (loss, per-step losses, gradient norm). The loss read syncs the GPU."""
+    c, h = model.cfg.context, args.horizon
+    ctx, acts, tgt = train.sample(args.batch, data_gen)
+    per = strategy_loss(args.strategy, model, ctx, acts[:, :c - 1 + h], tgt[:, :h], prob=prob, generator=strat_gen,
+                        detach=args.ss_detach, max_level=args.df_max_level, clean_prob=args.df_clean_prob)
+    loss = per.mean()
+    opt.zero_grad(set_to_none=True)
+    loss.backward()
+    grad = float(torch.nn.utils.clip_grad_norm_(params, 1.))
+    opt.step()
+    return loss.item(), per.detach(), grad
+
+
+def calibrate(args, model, train, device, steps, warmup=3):
+    """Median seconds per optimizer step, measured on a throwaway copy of the model and optimizer with
+    their own generators; the global RNG state is restored, so the real run is unaffected."""
+    saved = rng_state(device)
+    copy = deepcopy(model)
+    freeze_for_training(copy)
+    params = [q for q in copy.parameters() if q.requires_grad]
+    opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.weight_decay)
+    gens = [torch.Generator(device).manual_seed(args.seed + 10**6 + i) for i in range(2)]
+    prob = scheduled_prob(args, args.steps // 2)  # mid-training: the representative code path for the schedule
+    times = []
+    for _ in range(warmup + steps):
+        t0 = time.perf_counter()
+        train_step(args, copy, train, params, opt, *gens, prob)
+        if device.type == 'cuda':
+            torch.cuda.synchronize(device)
+        times.append(time.perf_counter() - t0)
+    torch.set_rng_state(saved['torch_rng'])
+    if 'cuda_rng' in saved:
+        torch.cuda.set_rng_state(saved['cuda_rng'], device)
+    return float(np.median(times[warmup:]))
+
+
+def compute_profile(args):
+    """Analytic per-step cost. Every strategy evaluates B*H predictor windows of C tokens forward and
+    backward, so FLOPs per step match; strategies differ in how many of those calls must run one
+    after another (and hence in wall-clock time and activation memory)."""
+    sequential = 1 if args.strategy in ('teacher', 'diffusion') else args.horizon
+    return dict(windows_per_step=args.batch * args.horizon, sequential_predictor_calls=sequential)
 
 
 def train_loop(args, model, train, params, opt, sched, data_gen, strat_gen, start, stop_at, emit, run_eval,
-               save_last):
+               save_last, clock):
     if start == 0:
         emit(run_eval(0))
-    c, h, t0, sums, n = model.cfg.context, args.horizon, time.time(), {}, 0
+    t0, sums, n = time.time(), {}, 0
     for step in range(start + 1, stop_at + 1):
-        ctx, acts, tgt = train.sample(args.batch, data_gen)
-        prob = schedule_value(step - 1, args.steps, args.ss_schedule, args.ss_start, args.ss_end,
-                              args.ss_initial, args.ss_final) if args.strategy == 'scheduled' else 0.
-        per = strategy_loss(args.strategy, model, ctx, acts[:, :c - 1 + h], tgt[:, :h], prob=prob,
-                            generator=strat_gen, detach=args.ss_detach, max_level=args.df_max_level,
-                            clean_prob=args.df_clean_prob)
-        loss = per.mean()
-        opt.zero_grad(set_to_none=True)
-        loss.backward()
-        grad = float(torch.nn.utils.clip_grad_norm_(params, 1.))
-        opt.step()
+        prob = scheduled_prob(args, step - 1)
+        ts = time.perf_counter()
+        loss, per, grad = train_step(args, model, train, params, opt, data_gen, strat_gen, prob)
         sched.step()
-        for key, v in (('loss', loss.item()), ('h1', per[0].item()), ('hlast', per[-1].item()), ('grad', grad)):
+        clock['train_s'] += time.perf_counter() - ts
+        for key, v in (('loss', loss), ('h1', float(per[0])), ('hlast', float(per[-1])), ('grad', grad)):
             sums[key] = sums.get(key, 0.) + v
         n += 1
         if step % args.log_every == 0 or step == stop_at:
             emit(dict(step=step, lr=sched.get_last_lr()[0], prob=prob, sec_per_step=round((time.time() - t0) / n, 4),
-                      **{k: v / n for k, v in sums.items()}))
+                      train_s=round(clock['train_s'], 2), **{k: v / n for k, v in sums.items()}))
             t0, sums, n = time.time(), {}, 0
         if step % args.eval_every == 0 or step == args.steps:
             emit(run_eval(step))

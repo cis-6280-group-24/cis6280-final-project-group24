@@ -385,6 +385,35 @@ class TrainCLITest(unittest.TestCase):
             evaluate_wm_strategies.main(['--data', str(r), '--goals', str(r / 'goals.npz'), '--device', 'cpu',
                                          '--model', f't={r / "t" / "final.pt"}', '--test-fraction', '.5'])
 
+    def test_time_budget_resolves_steps_without_perturbing_the_run(self):
+        self.train('timed', 'self', '--budget', 'time', '--budget-seconds', '.3', '--calibrate-steps', '2')
+        run = json.loads((self.root / 'timed' / 'run.json').read_text())
+        steps, cal = run['run']['steps'], run['compute']['calibration']
+        self.assertEqual(steps, max(1, int(.3 // cal['sec_per_step'])))
+        self.assertEqual(run['compute']['sequential_predictor_calls'], 3)  # = horizon for self-forcing
+        stepped = ['--steps', str(steps)]
+        r = self.root
+        train_wm_strategies.main(['--strategy', 'self', '--data', str(r), '--init', str(r / 'init.pt'),
+                                  '--goals', str(r / 'goals.npz'), '--out', str(r / 'stepped'), '--device', 'cpu',
+                                  '--batch', '3', '--warmup', '2', '--horizon', '3', '--log-every', '1',
+                                  '--eval-every', '2', '--save-every', '1', *stepped])
+        a = torch.load(r / 'timed' / 'final.pt', weights_only=False)
+        b = torch.load(r / 'stepped' / 'final.pt', weights_only=False)
+        for key in a['state_dict']:  # calibration ran on a copy and restored the RNG
+            self.assertTrue(torch.equal(a['state_dict'][key], b['state_dict'][key]), key)
+        self.assertGreater(a['info']['train_s'], 0)
+
+    def test_time_budget_resume_keeps_the_resolved_step_count(self):
+        args = ('--budget', 'time', '--budget-seconds', '.3', '--calibrate-steps', '2')
+        self.train('tr', 'teacher', *args, '--stop-at', '1')
+        steps = torch.load(self.root / 'tr' / 'last.pt', weights_only=False)['run']['steps']
+        self.train('tr', 'teacher', *args, '--resume')
+        self.assertEqual(torch.load(self.root / 'tr' / 'final.pt', weights_only=False)['info']['step'], steps)
+
+    def test_calibrate_only_writes_nothing(self):
+        self.train('cal', 'teacher', '--calibrate-only', '--calibrate-steps', '1')
+        self.assertFalse((self.root / 'cal').exists())
+
     def test_rejects_train_val_scene_overlap(self):
         with tempfile.TemporaryDirectory() as tmp:
             write_dataset(Path(tmp), train_seeds=[100, 101, VAL_SCENES[0]])
