@@ -70,20 +70,30 @@ calls plus backpropagation through the full chain.
 
 $$x_j = m_j\,\hat z_j + (1-m_j)\,z_j, \qquad m_j \sim \text{Bernoulli}\big(p(s)\big) \text{ i.i.d. per sample and step}.$$
 
-The probability $p(s)$ of feeding the model its own prediction increases over training. Let the
-ramp run from fraction `--ss-start` to fraction `--ss-end` of the run, and let
-$r \in [0,1]$ be the clipped progress through that ramp. Then
-$p = p_{\min} + (p_{\max}-p_{\min})\,g(r)$, with:
+The probability $p(s)$ of feeding the model its own prediction moves from an initial to a final
+value over training. Let the ramp run from fraction `--ss-start` to fraction `--ss-end` of the
+run, and let $r \in [0,1]$ be the clipped progress through that ramp. Then
+$p = p_{\text{init}} + (p_{\text{final}}-p_{\text{init}})\,g(r)$, with:
 
 | `--ss-schedule` | $g(r)$ |
 |---|---|
 | `linear` | $r$ |
 | `cosine` | $\tfrac12(1-\cos\pi r)$: slow at both ends |
 | `sigmoid` | logistic $\sigma(10(r-\tfrac12))$, rescaled to hit 0 and 1 exactly. This is Bengio et al.'s inverse-sigmoid decay, written as the probability of using the model. |
-| `constant` | $p = p_{\max}$ throughout |
+| `constant` | $p = p_{\text{final}}$ throughout |
 
-$p_{\min}$ and $p_{\max}$ are set with `--ss-min` and `--ss-max`. The step used is the global
-step, so a resumed run continues the schedule exactly.
+$p_{\text{init}}$ and $p_{\text{final}}$ are set with `--ss-initial` and `--ss-final` (the old
+names `--ss-min` and `--ss-max` still work). Both can be any value in $[0, 1]$, including a final
+value below the initial one. Some useful settings:
+
+| Goal | Flags |
+|---|---|
+| Classic curriculum, teacher to self | `--ss-schedule linear` (defaults 0 → 1) |
+| Stop at a partial mixture | `--ss-schedule cosine --ss-initial 0 --ss-final 0.5` |
+| Constant mixed teacher/self-forcing | `--ss-schedule constant --ss-final 0.5` |
+| Start mixed, finish fully self-forced | `--ss-initial 0.25 --ss-final 1` |
+
+The step used is the global step, so a resumed run continues the schedule exactly.
 
 **Design decision on gradients.** By default, gradients flow through the predictions that get fed
 back. This makes the method interpolate exactly between the other two: at $p = 0$ it equals

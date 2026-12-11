@@ -27,18 +27,21 @@ STRATEGIES = ('teacher', 'self', 'scheduled', 'diffusion')
 SCHEDULES = ('constant', 'linear', 'cosine', 'sigmoid')
 
 
-def schedule_value(step, total, kind='linear', start=0., end=1., p_min=0., p_max=1., sharpness=10.):
+def schedule_value(step, total, kind='linear', start=0., end=1., initial=0., final=1., sharpness=10.):
     """Probability of conditioning on a prediction at `step` of `total`.
 
     The ramp runs from fraction `start` to fraction `end` of training; before it the value is
-    p_min, after it p_max. linear: straight ramp; cosine: 0.5 (1 - cos(pi r)), slow at both ends;
-    sigmoid: logistic ramp centred mid-way (the inverse-sigmoid decay of Bengio et al., 2015,
-    expressed as the probability of using the model), rescaled to hit p_min and p_max exactly;
-    constant: p_max throughout."""
+    `initial`, after it `final` (final < initial gives a decreasing schedule). linear: straight
+    ramp; cosine: 0.5 (1 - cos(pi r)), slow at both ends; sigmoid: logistic ramp centred mid-way
+    (the inverse-sigmoid decay of Bengio et al., 2015, expressed as the probability of using the
+    model), rescaled to hit both endpoints exactly; constant: `final` throughout, e.g. 0.5 for a
+    fixed half-teacher, half-self-forcing mixture."""
     if kind not in SCHEDULES:
         raise ValueError(f'unknown schedule {kind!r}; choose from {SCHEDULES}')
+    if not (0 <= initial <= 1 and 0 <= final <= 1):
+        raise ValueError('probabilities must lie in [0, 1]')
     if kind == 'constant':
-        return float(p_max)
+        return float(final)
     if not 0 <= start < end <= 1:
         raise ValueError('need 0 <= start < end <= 1')
     r = min(1., max(0., (step/max(total, 1)-start)/(end-start)))
@@ -49,7 +52,7 @@ def schedule_value(step, total, kind='linear', start=0., end=1., p_min=0., p_max
     else:
         lo, hi = 1/(1+math.exp(sharpness/2)), 1/(1+math.exp(-sharpness/2))
         f = (1/(1+math.exp(-sharpness*(r-.5)))-lo)/(hi-lo)
-    return float(p_min+(p_max-p_min)*f)
+    return float(initial+(final-initial)*f)
 
 
 def windows(seq, c, n):

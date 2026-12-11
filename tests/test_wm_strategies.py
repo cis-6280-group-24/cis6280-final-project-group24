@@ -66,11 +66,15 @@ class ScheduleTest(unittest.TestCase):
         self.assertTrue(all(b >= a for a, b in zip(values, values[1:])))
 
     def test_window_bounds_and_constant(self):
-        kw = dict(start=.2, end=.6, p_min=.1, p_max=.9)
+        kw = dict(start=.2, end=.6, initial=.1, final=.9)
         self.assertAlmostEqual(schedule_value(10, 100, 'linear', **kw), .1)
         self.assertAlmostEqual(schedule_value(40, 100, 'linear', **kw), .5)
         self.assertAlmostEqual(schedule_value(90, 100, 'cosine', **kw), .9)
-        self.assertEqual(schedule_value(0, 100, 'constant', p_max=.3), .3)
+        self.assertEqual(schedule_value(0, 100, 'constant', final=.3), .3)
+        self.assertEqual(schedule_value(99, 100, 'constant', initial=.9, final=.3), .3)
+        self.assertAlmostEqual(schedule_value(50, 100, 'linear', initial=1., final=.2), .6)  # decreasing
+        with self.assertRaises(ValueError):
+            schedule_value(0, 100, 'linear', final=1.5)
         with self.assertRaises(ValueError):
             schedule_value(0, 100, 'exponential')
         with self.assertRaises(ValueError):
@@ -104,6 +108,22 @@ class StrategyTest(unittest.TestCase):
         mask = torch.rand(B, H, generator=torch.Generator().manual_seed(3)) < .5
         self.assertTrue(0 < mask.sum() < mask.numel())
         self.assertTrue(close(mixed, self.run_mixed(mask)))
+
+    def test_constant_mixture_feeds_back_about_half(self):
+        calls = []
+        orig = torch.where
+
+        def spy(cond, *a):
+            calls.append(cond)
+            return orig(cond, *a)
+        torch.where = spy
+        try:
+            scheduled_sampling(self.model, self.ctx, self.acts, self.tgt, schedule_value(0, 10, 'constant', final=.5),
+                               torch.Generator().manual_seed(0))
+        finally:
+            torch.where = orig
+        used = torch.cat([c.flatten() for c in calls]).float().mean()
+        self.assertTrue(0 < float(used) < 1)
 
     def test_conditioning_sources_differ(self):
         """Teacher forcing conditions later steps on ground truth; self-forcing never does."""
@@ -294,7 +314,7 @@ class TrainCLITest(unittest.TestCase):
     def test_resume_reproduces_an_uninterrupted_run(self):
         for strategy in ('teacher', 'self', 'scheduled', 'diffusion'):
             with self.subTest(strategy=strategy):
-                extra = ['--ss-schedule', 'cosine'] if strategy == 'scheduled' else []
+                extra = ['--ss-schedule', 'cosine', '--ss-initial', '.2', '--ss-final', '.8']                     if strategy == 'scheduled' else []
                 self.train(f'{strategy}-full', strategy, *extra)
                 self.train(f'{strategy}-split', strategy, *extra, '--stop-at', '2')
                 self.assertFalse((self.root / f'{strategy}-split' / 'final.pt').exists())
@@ -314,7 +334,7 @@ class TrainCLITest(unittest.TestCase):
                 self.assertEqual(len(evals[-1]['per_step']), 4)  # full recorded horizon
                 probs = [x['prob'] for x in rows if 'prob' in x]
                 if strategy == 'scheduled':
-                    self.assertEqual(probs, [schedule_value(s, 4, 'cosine') for s in range(4)])
+                    self.assertEqual(probs, [schedule_value(s, 4, 'cosine', initial=.2, final=.8) for s in range(4)])
 
     def test_safety_checks(self):
         self.train('run', 'teacher', '--stop-at', '1')

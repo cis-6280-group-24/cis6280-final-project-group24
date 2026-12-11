@@ -42,7 +42,7 @@ from assignment.training.training.wm_strategies import SCHEDULES, STRATEGIES, sc
 
 # Settings that define a run; --resume refuses a last.pt whose values differ.
 RUN_KEYS = ('strategy', 'data', 'init', 'goals', 'steps', 'batch', 'lr', 'warmup', 'weight_decay', 'horizon',
-            'seed', 'ss_schedule', 'ss_start', 'ss_end', 'ss_min', 'ss_max', 'ss_detach', 'df_max_level',
+            'seed', 'ss_schedule', 'ss_start', 'ss_end', 'ss_initial', 'ss_final', 'ss_detach', 'df_max_level',
             'df_clean_prob', 'df_pred_level')
 
 
@@ -71,8 +71,11 @@ def build_parser():
     g.add_argument('--ss-schedule', choices=SCHEDULES, default='linear')
     g.add_argument('--ss-start', type=float, default=0., help='Fraction of training where the ramp starts')
     g.add_argument('--ss-end', type=float, default=1., help='Fraction of training where the ramp ends')
-    g.add_argument('--ss-min', type=float, default=0., help='Probability of feeding back predictions before the ramp')
-    g.add_argument('--ss-max', type=float, default=1., help='... and after it')
+    g.add_argument('--ss-initial', '--ss-min', dest='ss_initial', type=float, default=0.,
+                   help='Probability of feeding back a prediction before the ramp')
+    g.add_argument('--ss-final', '--ss-max', dest='ss_final', type=float, default=1.,
+                   help='... after the ramp (may be below --ss-initial); the constant schedule uses this value '
+                        'throughout, e.g. --ss-schedule constant --ss-final 0.5 for a fixed 50/50 mixture')
     g.add_argument('--ss-detach', action='store_true', help='No gradient through fed-back predictions')
     g = p.add_argument_group('diffusion forcing')
     g.add_argument('--df-max-level', type=float, default=1., help='Token noise levels are drawn from U(0, this)')
@@ -83,8 +86,8 @@ def build_parser():
 
 
 def validate(p, args):
-    if not 0 <= args.ss_min <= 1 or not 0 <= args.ss_max <= 1:
-        p.error('--ss-min and --ss-max must lie in [0, 1]')
+    if not 0 <= args.ss_initial <= 1 or not 0 <= args.ss_final <= 1:
+        p.error('--ss-initial and --ss-final must lie in [0, 1]')
     if not 0 <= args.ss_start < args.ss_end <= 1:
         p.error('need 0 <= --ss-start < --ss-end <= 1')
     if not 0 < args.df_max_level <= 1 or not 0 <= args.df_clean_prob < 1 or not 0 <= args.df_pred_level <= 1:
@@ -221,8 +224,8 @@ def train_loop(args, model, train, params, opt, sched, data_gen, strat_gen, star
     c, h, t0, sums, n = model.cfg.context, args.horizon, time.time(), {}, 0
     for step in range(start + 1, stop_at + 1):
         ctx, acts, tgt = train.sample(args.batch, data_gen)
-        prob = schedule_value(step - 1, args.steps, args.ss_schedule, args.ss_start, args.ss_end, args.ss_min,
-                              args.ss_max) if args.strategy == 'scheduled' else 0.
+        prob = schedule_value(step - 1, args.steps, args.ss_schedule, args.ss_start, args.ss_end,
+                              args.ss_initial, args.ss_final) if args.strategy == 'scheduled' else 0.
         per = strategy_loss(args.strategy, model, ctx, acts[:, :c - 1 + h], tgt[:, :h], prob=prob,
                             generator=strat_gen, detach=args.ss_detach, max_level=args.df_max_level,
                             clean_prob=args.df_clean_prob)
