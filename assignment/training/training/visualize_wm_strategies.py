@@ -42,12 +42,12 @@ INK, INK2, GRID, AXIS, SURFACE = '#191919', '#666666', '#e7e7e7', '#c2c2c2', '#f
 
 
 @torch.no_grad()
-def collect(model, val, goal, true, device, examples):
+def collect(model, val, goal, true, device, examples, chunk=256):
     """Per-state step errors (S, H), predicted final costs (S, K), and for each example state the
     predicted trajectory (H, D) of its truly best candidate."""
     best = true.argmin(1).cpu().numpy()
     err, cost, traj = [], [], {}
-    for sl, pred, tgt in val_rollouts(model, val, device):
+    for sl, pred, tgt in val_rollouts(model, val, device, chunk=chunk):
         err.append((pred - tgt).square().mean(-1).mean(1).cpu())
         cost.append((pred[:, :, -1] - goal[sl][:, None]).square().sum(-1).cpu())
         for e in examples:
@@ -288,7 +288,17 @@ def main(argv=None):
     p.add_argument('--seed', type=int, default=0, help='Example and point selection, bootstrap')
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--device', default='cuda')
+    p.add_argument('--precision', choices=('auto', 'fp32'), default='auto')
+    p.add_argument('--mmap-data', action='store_true')
+    p.add_argument('--eval-chunk', type=int, default=256)
     args = p.parse_args(argv)
+    if args.eval_chunk < 1:
+        p.error('--eval-chunk must be positive')
+    if args.precision == 'fp32':
+        from assignment.training.training import jepa
+        jepa.AMP_OVERRIDE = torch.float32
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
     if len(args.model) > len(SERIES):
         p.error(f'at most {len(SERIES)} models per figure (one fixed color each); split them into several runs')
     if len({n for n, _ in args.model}) != len(args.model):
@@ -305,9 +315,9 @@ def main(argv=None):
     for name, path, model, _ in loaded:
         model = model.to(args.device)
         if val is None:
-            val, goal, true = prepare_val(model, args.data, args.goals, args.device, args.split, fraction)
+            val, goal, true = prepare_val(model, args.data, args.goals, args.device, args.split, fraction, mapped=args.mmap_data)
             examples = pick_examples(val, true, args.examples, args.seed)
-        results[name] = collect(model, val, goal, true, args.device, examples)
+        results[name] = collect(model, val, goal, true, args.device, examples, chunk=args.eval_chunk)
         model.cpu()
     names = [n for n, _ in args.model]
     results['_best'] = true.argmin(1).cpu().numpy()

@@ -1,5 +1,11 @@
 # World-model study on a 96 GB GPU
 
+For free Colab T4 and sequential manual batches, use the
+[Colab workflow](../../docs/experiments/colab_world_model.md) and
+[notebook](../../assignment/training/colab_world_model.ipynb). Its separate foreground launcher
+is colab.py; it does not use this launcher's concurrent scheduling.
+
+
 This folder automates the world-model training study described in
 [`docs/experiments/wm_training_strategies.md`](../../docs/experiments/wm_training_strategies.md):
 screening, extension, benchmarking, evaluation, aggregation, and the hand-off to closed-loop

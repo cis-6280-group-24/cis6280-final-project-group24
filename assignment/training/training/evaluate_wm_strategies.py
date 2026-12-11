@@ -78,7 +78,17 @@ def main(argv=None):
                    help='Must match training; defaults to the value stored in the trained checkpoints')
     p.add_argument('--out', type=Path, default=None, help='Write results JSON here (and a .md table next to it)')
     p.add_argument('--device', default='cuda')
+    p.add_argument('--precision', choices=('auto', 'fp32'), default='auto')
+    p.add_argument('--mmap-data', action='store_true')
+    p.add_argument('--eval-chunk', type=int, default=256)
     args = p.parse_args(argv)
+    if args.eval_chunk < 1:
+        p.error('--eval-chunk must be positive')
+    if args.precision == 'fp32':
+        from assignment.training.training import jepa
+        jepa.AMP_OVERRIDE = torch.float32
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
     if args.out is not None and args.out.exists():
         raise SystemExit(f'{args.out} exists; results are never overwritten')
     loaded = load_models(args.model)
@@ -89,16 +99,17 @@ def main(argv=None):
         if model.cfg.noise_target and args.sample_steps is not None:
             model.cfg.noise_sample_steps = args.sample_steps
         if val is None:  # the encoder is frozen in every variant, so val goals are shared
-            val, goal, true = prepare_val(model, args.data, args.goals, args.device, args.split, fraction)
+            val, goal, true = prepare_val(model, args.data, args.goals, args.device, args.split, fraction, mapped=args.mmap_data)
         levels = (args.pred_level or [model.cfg.noise_pred_level]) if model.cfg.noise_cond else [None]
         for level in levels:
             key = name if level is None or len(levels) == 1 else f'{name}@{level:g}'
             if level is not None:
                 model.cfg.noise_pred_level = float(level)
-            rows[key] = dict(evaluate(model, val, goal, true, args.device), path=str(path),
+            rows[key] = dict(evaluate(model, val, goal, true, args.device, chunk=args.eval_chunk), path=str(path),
                              strategy=info.get('strategy', 'baseline'), step=info.get('step'), pred_level=level,
                              sample_steps=model.cfg.noise_sample_steps if model.cfg.noise_target else None)
             print(json.dumps({key: rows[key]}), flush=True)
+        model.cpu()
     print(table(rows))
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)

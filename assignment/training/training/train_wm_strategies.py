@@ -38,6 +38,8 @@ import hashlib
 import json
 import math
 import os
+import random
+import uuid
 from pathlib import Path
 import time
 
@@ -48,7 +50,8 @@ from assignment.training.training.finetune_onpolicy import (
     Train, evaluate, freeze_for_training, goal_latents, load_shards,
 )
 from assignment.training.training import jepa
-from assignment.training.training.jepa import load_model, save_model, with_noise_conditioning
+from assignment.training.training.durable_checkpoint import atomic_torch, load_generation, save_generation
+from assignment.training.training.jepa import load_model, with_noise_conditioning
 from assignment.training.training.wm_strategies import (
     HORIZON_WEIGHTS, OBJECTIVES, RANK_LOSSES, SCHEDULES, STRATEGIES, candidate_ranking, horizon_weights,
     sample_candidates, schedule_value, strategy_loss,
@@ -96,9 +99,11 @@ def build_parser():
     p.add_argument('--resume', action='store_true', help='Continue from <out>/last.pt')
     p.add_argument('--stop-at', type=int, default=None, help='End this invocation at step N (resume later)')
     p.add_argument('--device', default='cuda')
-    p.add_argument('--data-device', choices=('gpu', 'cpu'), default='gpu',
+    p.add_argument('--durable', action='store_true', help='Two checksummed recovery generations; Drive-safe writes')
+    p.add_argument('--eval-chunk', type=int, default=256, help='Validation states per forward chunk')
+    p.add_argument('--data-device', choices=('gpu', 'cpu', 'mmap'), default='gpu',
                    help='Where the train shards live: gpu (fastest) or cpu (pinned host memory, one batch copied '
-                        'per step; for small GPUs). Batches and results are identical for the same seed')
+                        'per step; for small GPUs), or mmap (disk-backed arrays). Sampling is identical for the same seed')
     p.add_argument('--precision', choices=PRECISIONS, default='auto',
                    help='auto: bfloat16 autocast on GPUs with native bf16 (the existing behaviour), float32 '
                         'master weights and optimizer; fp32: no autocast (reference / debugging)')
@@ -191,9 +196,9 @@ def scene_partition(seeds, test_fraction):
     return {k: sorted(v) for k, v in out.items()}
 
 
-def prepare_val(model, data, goals_path, device, part='all', test_fraction=0.):
+def prepare_val(model, data, goals_path, device, part='all', test_fraction=0., mapped=False):
     """Val states of the requested scene partition plus their subgoal latents and true costs."""
-    val, _ = load_shards(data, 'val')
+    val, _ = load_shards(data, 'val', mapped=mapped)
     if not val:
         raise SystemExit(f'no readable val-*.npz shards in {data}')
     if part not in PARTS:
@@ -202,8 +207,14 @@ def prepare_val(model, data, goals_path, device, part='all', test_fraction=0.):
         keep = np.array([scene_part(s, test_fraction) == part for s in val['seed']])
         if not keep.any():
             raise SystemExit(f'no val scenes fall in the {part!r} partition (test fraction {test_fraction})')
-        val = {k: v[keep] for k, v in val.items()}
-    goals = goal_latents(model, goals_path, val['seed'], device)
+        if mapped:
+            from assignment.training.training.mapped_shards import IndexedRows
+            indices = np.flatnonzero(keep)
+            val = {k: v[keep] if k in ('seed', 'step', 'goal') else IndexedRows(v, indices)
+                   for k, v in val.items()}
+        else:
+            val = {k: v[keep] for k, v in val.items()}
+    goals = goal_latents(model, goals_path, val['seed'], device, mapped=mapped)
     goal = torch.stack([goals[int(s)][int(i)] for s, i in zip(val['seed'], val['goal'])])
     true = (torch.from_numpy(val['tgt'][:, :, -1]).to(device).float() - goal[:, None]).square().sum(-1)
     return val, goal, true
@@ -216,7 +227,7 @@ def atomic_save(obj, path):
 
 
 def rng_state(device):
-    state = dict(torch_rng=torch.get_rng_state())
+    state = dict(torch_rng=torch.get_rng_state(), python_rng=random.getstate(), numpy_rng=np.random.get_state())
     if device.type == 'cuda':
         state['cuda_rng'] = torch.cuda.get_rng_state(device)
     return state
@@ -229,13 +240,21 @@ def main(argv=None):
     device = torch.device(args.device)
     if args.precision == 'fp32':
         jepa.AMP_OVERRIDE = torch.float32
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
     last_path = args.out/'last.pt'
+    if args.eval_chunk < 1 or min(args.log_every, args.eval_every, args.save_every, args.warmup) < 1:
+        p.error('chunk and interval values must be positive')
+    if args.durable and not args.resume and list((args.out / 'resume').glob('step-*.json')):
+        raise SystemExit('Recovery state exists; use --resume')
     if last_path.exists() and not args.resume and not args.calibrate_only:
         raise SystemExit(f'{last_path} exists; pass --resume to continue it or choose a new --out')
     torch.manual_seed(args.seed)
+    random.seed(args.seed)
+    np.random.seed(args.seed)
 
     model, info = load_model(args.init, device)
-    train = Train(args.data, device, 'cpu' if args.data_device == 'cpu' else None)
+    train = Train(args.data, device, args.data_device if args.data_device != 'gpu' else None)
     if not train.n:
         raise SystemExit(f'no readable train-*.npz shards in {args.data}')
     c, data_h = model.cfg.context, train.chunks.size(2)
@@ -255,6 +274,8 @@ def main(argv=None):
     freeze_for_training(model)
     st = torch.load(last_path, map_location=device, weights_only=False) if args.resume and last_path.exists() \
         else None
+    if args.durable and args.resume:
+        st = load_generation(args.out)
     calibration = None
     if args.calibrate_only or (args.budget == 'time' and st is None):
         if device.type == 'cuda':
@@ -292,12 +313,14 @@ def main(argv=None):
     strat_gen = torch.Generator(device).manual_seed(args.seed + 1)
     # The ranking samples have their own stream, so prediction batches are identical across objectives.
     rank_gen = torch.Generator(device).manual_seed(args.seed + 2)
-    all_val, _ = load_shards(args.data, 'val')
+    all_val, _ = load_shards(args.data, 'val', mapped=args.data_device == 'mmap')
     leaked = set(int(s) for s in train.seeds) & set(int(s) for s in all_val.get('seed', []))
     if leaked:
         raise SystemExit(f'{len(leaked)} scenes appear in both train and val shards, e.g. {sorted(leaked)[:5]}')
     partition = scene_partition(all_val['seed'], args.test_fraction)
-    val, goal, true = prepare_val(model, args.data, args.goals, device, 'select', args.test_fraction)
+    del all_val
+    val, goal, true = prepare_val(model, args.data, args.goals, device, 'select', args.test_fraction,
+                                 mapped=args.data_device == 'mmap')
 
     start, best, clock = 0, math.inf, dict(train_s=0.)
     if st is not None:
@@ -312,11 +335,21 @@ def main(argv=None):
         strat_gen.set_state(st['strat_gen'].cpu())
         rank_gen.set_state(st['rank_gen'].cpu())
         torch.set_rng_state(st['torch_rng'].cpu())
+        if 'python_rng' in st:
+            random.setstate(st['python_rng'])
+            np.random.set_state(st['numpy_rng'])
         if 'cuda_rng' in st and device.type == 'cuda':
             torch.cuda.set_rng_state(st['cuda_rng'].cpu(), device)
         start, best, clock['train_s'] = st['step'], st['best'], st.get('train_s', 0.)
         freeze_for_training(model)
+        if args.durable:
+            for name in ('model.pt', 'latest.pt'):
+                if name in st:
+                    atomic_torch(args.out / name, st[name])
         if start >= stop_at:
+            if start == args.steps and not (args.out / 'final.pt').exists():
+                save_model(args.out / 'final.pt', model, dict(info, step=start, run=run_config(args),
+                           strategy=args.strategy, train_s=clock['train_s']))
             print(json.dumps(dict(already_at=start, stop_at=stop_at)), flush=True)
             return
 
@@ -325,9 +358,13 @@ def main(argv=None):
                test_scenes=partition['test'], shards=[str(f) for f in train.files],
                trainable=sum(q.numel() for q in params), noise_stats=noise_stats, resumed_from=start or None,
                compute=dict(compute_profile(args), calibration=calibration))
-    (args.out / ('run.json' if start == 0 else f'run-resume{start:06d}.json')).write_text(json.dumps(run, indent=1))
+    run_name = f'run-{start:06d}-{uuid.uuid4().hex}.json' if args.durable else (
+        'run.json' if start == 0 else f'run-resume{start:06d}.json')
+    (args.out / run_name).write_text(json.dumps(run, indent=1))
     meta = dict(info, onpolicy=str(args.data), init=str(args.init), strategy=args.strategy, run=run_config(args))
-    log = open(args.out / 'train-log.jsonl', 'a')
+    log_name = ('train-log-' + uuid.uuid4().hex + '.jsonl') if args.durable else 'train-log.jsonl'
+    log = open(args.out / log_name, 'a')
+    selection_metrics = st.get('selection_metrics') if st else None
 
     def emit(row):
         print(json.dumps(row), flush=True)
@@ -335,8 +372,9 @@ def main(argv=None):
         log.flush()
 
     def run_eval(step):
-        nonlocal best
-        out = evaluate(model, val, goal, true, device)
+        nonlocal best, selection_metrics
+        out = evaluate(model, val, goal, true, device, chunk=args.eval_chunk)
+        selection_metrics = dict(step=step, **out)
         freeze_for_training(model)
         save_model(args.out / 'latest.pt', model, dict(meta, step=step))
         saved = out['regret'] < best
@@ -346,12 +384,18 @@ def main(argv=None):
         return dict(step=step, eval=out, saved=saved)
 
     def save_last(step):
-        atomic_save(dict(step=step, best=best, run=run_config(args), config=asdict(model.cfg),
+        state = dict(step=step, best=best, run=run_config(args), config=asdict(model.cfg),
                          train_s=clock['train_s'], calibration=calibration,
                          model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(),
                          data_gen=data_gen.get_state(), strat_gen=strat_gen.get_state(),
-                         rank_gen=rank_gen.get_state(), **rng_state(device)),
-                    last_path)
+                         rank_gen=rank_gen.get_state(), **rng_state(device))
+        if args.durable:
+            state['selection_metrics'] = selection_metrics
+            for name in ('model.pt', 'latest.pt'):
+                state[name] = torch.load(args.out / name, map_location='cpu', weights_only=False)
+            save_generation(args.out, state)
+        else:
+            atomic_save(state, last_path)
 
     try:
         train_loop(args, model, train, params, opt, sched, (data_gen, strat_gen, rank_gen), start, stop_at, emit,
@@ -360,6 +404,10 @@ def main(argv=None):
         log.close()
     if stop_at == args.steps:
         save_model(args.out / 'final.pt', model, dict(meta, step=args.steps, train_s=round(clock['train_s'], 2)))
+
+
+def save_model(path, model, info):
+    atomic_torch(path, dict(state_dict=model.state_dict(), config=jepa.portable_config(model.cfg), info=info))
 
 
 def scheduled_prob(args, step):

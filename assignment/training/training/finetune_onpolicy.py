@@ -28,7 +28,10 @@ from assignment.training.training.jepa import amp_dtype, autocast, load_model, s
 KEYS = ('seed', 'step', 'goal', 'past', 'chunks', 'ctx', 'tgt')
 
 
-def load_shards(root, split):
+def load_shards(root, split, mapped=False):
+    if mapped:
+        from assignment.training.training.mapped_shards import load_mapped_shards
+        return load_mapped_shards(root, split)
     files = sorted(glob.glob(str(Path(root) / f'{split}-r*.npz')))
     parts, loaded = {}, []
     for f in files:
@@ -76,12 +79,17 @@ def freeze_for_training(model):
             module.train()
 
 
-def goal_latents(model, goals, seeds, device):
+def goal_latents(model, goals, seeds, device, mapped=False):
     out = {}
     dtype = amp_dtype()
     with np.load(goals) as f:
         row = {s: i for i, s in enumerate(f['seeds'].tolist())}
-        sub_frames, sub_count = f['sub_frames'], f['sub_count']
+        if mapped:
+            from assignment.training.training.mapped_shards import mapped_member
+            sub_frames = mapped_member(goals, 'sub_frames')
+        else:
+            sub_frames = f['sub_frames']
+        sub_count = f['sub_count']
         for s in sorted(set(int(x) for x in seeds)):
             i = row[s]
             frames = torch.from_numpy(sub_frames[i, :sub_count[i]]).to(device)[:, None]
@@ -144,20 +152,22 @@ class Train:
     """Train shards plus a sampler. `device` is the compute device: random indices are always drawn
     there with the caller's generator, so the batch sequence for a seed is identical whatever
     `store` is. `store` holds the shards: the compute device (default), or 'cpu' for pinned host
-    memory with only the gathered batch copied to the GPU (for GPUs too small to hold the data)."""
+    memory with only the gathered batch copied to the GPU (for GPUs too small to hold the data).
+    'mmap' uses local disk mappings instead of eager/pinned full-dataset host storage."""
 
     def __init__(self, root, device, store=None):
         self.device = torch.device(device)
-        self.store = torch.device(store) if store is not None else self.device
+        self.mapped = store == 'mmap'
+        self.store = torch.device('cpu' if self.mapped else store) if store is not None else self.device
         self.root, self.files, self.n = root, None, 0
         self.reload()
 
     def reload(self):
-        data, files = load_shards(self.root, 'train')
+        data, files = load_shards(self.root, 'train', mapped=self.mapped)
         if files == self.files or not data:
             return False
         self.files, self.seeds = files, data['seed']
-        pin = self.store.type == 'cpu' and self.device.type == 'cuda'
+        pin = not self.mapped and self.store.type == 'cpu' and self.device.type == 'cuda'
         put = (lambda t: t.pin_memory()) if pin else (lambda t: t.to(self.store))
         self.ctx, self.past, self.chunks, self.tgt = (put(torch.from_numpy(data[k]))
                                                       for k in ('ctx', 'past', 'chunks', 'tgt'))
