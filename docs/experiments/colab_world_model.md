@@ -1,6 +1,6 @@
 # Free Colab world-model study
 
-[Open notebook in Colab](https://colab.research.google.com/github/sarahholmes916/cis6280-final-project-group24/blob/sarah/wm-training-strategies/assignment/training/colab_world_model.ipynb).
+[Open notebook in Colab](https://colab.research.google.com/github/cis-6280-group-24/cis6280-final-project-group24/blob/sarah/wm-training-strategies/assignment/training/colab_world_model.ipynb).
 If the private GitHub link cannot open, download the notebook while signed into GitHub, then
 use **File → Upload notebook**. Opening the notebook and authenticating its clone are separate.
 
@@ -192,7 +192,7 @@ Create a separate checkout. These are exact commands for YOU to run manually; re
 archive filename and activate your existing 5090-compatible Python/PyTorch environment:
 
     cd ~/projects
-    git clone --single-branch --branch sarah/wm-training-strategies https://github.com/sarahholmes916/cis6280-final-project-group24.git wm-colab-resume
+    git clone --single-branch --branch sarah/wm-training-strategies https://github.com/cis-6280-group-24/cis6280-final-project-group24.git wm-colab-resume
     cd wm-colab-resume
     # Activate your existing compatible Python/PyTorch environment here.
     export WM_ARCHIVE="/mnt/c/Users/sarah/Downloads/REPLACE-WITH-EXPORTED.zip"
