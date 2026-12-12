@@ -194,9 +194,21 @@ def inventory(config):
     return result
 
 
-def run_variants(root, names, phase='screen', budget='steps', bench=None):
+def storage_config(config, data_device):
+    """Run-time storage override. Where the train shards live does not change the batch sequence (indices
+    are drawn on the compute device) and is not part of the resume check (RUN_KEYS), so it is applied only
+    to the child command line and never to study.json / launch.json, which stay as the recovered study."""
+    if data_device is None:
+        return config
+    if data_device not in ('gpu', 'cpu', 'mmap'):
+        raise ValueError('data_device must be gpu, cpu or mmap')
+    return dict(config, data_device=data_device)
+
+
+def run_variants(root, names, phase='screen', budget='steps', bench=None, data_device=None):
     root = Path(root)
     config = read_config(root)
+    train_config = storage_config(config, data_device)
     if phase not in ('screen', 'extend') or budget not in ('steps', 'compute'):
         raise ValueError('Invalid phase/budget')
     if not names or any(n not in VARIANTS for n in names):
@@ -255,9 +267,9 @@ def run_variants(root, names, phase='screen', budget='steps', bench=None):
         invocation = unique_name()
         atomic_json(out / f'invocation-{invocation}.json', dict(
             hardware=machine, commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
-            argv=common(config), phase=phase, target=target, resumed_from=state['step'] if state else 0))
+            argv=common(train_config), phase=phase, target=target, resumed_from=state['step'] if state else 0))
         del state
-        args = [TRAIN, *VARIANTS[name].argv(), *common(config), '--steps', str(total),
+        args = [TRAIN, *VARIANTS[name].argv(), *common(train_config), '--steps', str(total),
                 '--stop-at', str(target), '--out', str(out), '--durable', '--resume',
                 '--eval-every', str(config['eval_every']), '--save-every', str(config['save_every']),
                 '--log-every', str(config['log_every'])]
@@ -352,9 +364,9 @@ def smoke(root):
     print(result)
 
 
-def evaluate(root, split='select', which='screen', names=None, figures=True, group='equal-steps'):
+def evaluate(root, split='select', which='screen', names=None, figures=True, group='equal-steps', data_device=None):
     root = Path(root)
-    config = read_config(root)
+    config = storage_config(read_config(root), data_device)
     if split not in ('select', 'test') or which not in ('screen', 'final', 'selected'):
         raise ValueError('Invalid split/checkpoint')
     if split == 'test' and names is None:
@@ -452,14 +464,16 @@ def main():
     p.add_argument('--which', choices=('screen', 'final', 'selected'), default='screen')
     p.add_argument('--archive', type=Path)
     p.add_argument('--group', default='equal-steps')
+    p.add_argument('--data-device', choices=('gpu', 'cpu', 'mmap'), default=None,
+                   help='Override where train/val shards live for this invocation only (default: study.json)')
     a = p.parse_args()
     if a.action == 'run':
         names = BATCHES[a.batch_id] if a.batch_id else a.variants
         if not names:
             p.error('run needs --batch-id or --variants')
-        run_variants(a.root, names, a.phase, a.budget, a.benchmark)
+        run_variants(a.root, names, a.phase, a.budget, a.benchmark, a.data_device)
     elif a.action == 'evaluate':
-        evaluate(a.root, a.split, a.which, a.variants, group=a.group)
+        evaluate(a.root, a.split, a.which, a.variants, group=a.group, data_device=a.data_device)
     elif a.action == 'bench':
         benchmark(a.root, a.variants or ['self', 'teacher', 'self-combined-1', 'diffusion', 'diffusion-full'])
     elif a.action == 'import':
