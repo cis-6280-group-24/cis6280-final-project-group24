@@ -332,6 +332,11 @@ def build_working(report, original, root):
     from scripts.wm_experiments.colab import configure
     config = report['study_config']
     configure(root, config)
+    pinned = Path(original) / 'inputs.json'
+    if pinned.exists():
+        # The Colab-time pins (HF revisions + SHA256 of every shard). `colab download` reuses an existing
+        # inputs.json, so local data is checked against exactly what the Colab study used.
+        shutil.copyfile(pinned, Path(root) / 'inputs.json')
     quarantine = Path(root) / 'recovery' / 'orphans'
     for name, v in report['variants'].items():
         src = Path(original) / ANCHOR / name

@@ -11,7 +11,7 @@ All commands run from the world-model worktree with the project environment:
 cd ~/projects/cis6280-final-project/.worktrees/wm-strategies      # branch sarah/wm-training-strategies
 source ~/projects/cis6280-final-project/.venv/bin/activate         # torch 2.14.0+cu130, matplotlib, psutil, huggingface_hub
 export STUDY=runs/wm-local                                          # gitignored; created by the import
-export SRC=~/projects/cis6280-final-project/.worktrees/final-eval/assignment/training/training/study-01
+export SRC=~/projects/cis6280-final-project/.worktrees/final-eval/assignment/training/training/study-01-20261212T041759Z-a3d14e93
 ```
 
 `dataset/` and `checkpoints/` in this worktree are symlinks to the main checkout (no duplicated data); both are
@@ -21,12 +21,12 @@ excluded from git.
 
 ## 0. Read this first: three findings that change the plan
 
-1. **The download is incomplete.** Only **teacher** has a complete, resumable 1,000-step state. Four more
-   (scheduled-cosine, self-combined-1, diffusion, self-hlinear) have 1,000-step weights but a weaker or no recovery state,
-   and `self` (the control) and `self-rank` have **no 1,000-step weights at all**.
-   Google Drive splits large folder downloads into several ZIP parts; **check Drive for further `study-01-00N.zip`
-   parts and your Downloads folder before repeating anything**. `recover import` accepts several sources and merges
-   them (identical duplicates are fine, differing bytes are refused).
+1. **Use the second download, `study-01-20261212T041759Z-a3d14e93` (the complete M1 export).** All 171 files match
+   `export-manifest.json` (0 mismatches, 0 missing, 0 extra), and all seven variants have 1,000-step weights *and* a
+   step-1000 state (optimizer, scheduler, three generators, RNG). It also carries `study.json`, `inputs.json` (the
+   Colab-time data pins), `source.json` and two environment records. The *first* download (`study-01`) was a partial
+   Drive copy (it lacked `self` and `self-rank` weights and several states); **do not import it**, keep it only as a
+   backup. Nothing needs to be repeated, so batch 0 below is unnecessary (it would skip everything anyway).
 2. **No fine-tuned variant beats the released model on the selection split.** The step-0 row in every Colab log is the
    released model: h16 MSE 0.0062, regret 0.100, top-1 agreement 0.749, pairwise 0.908. Best 1,000-step results:
    teacher regret 0.108 / h16 0.0080; scheduled-cosine 0.114 / 0.0089; self (control) 0.127 / 0.0090. Teacher forcing
@@ -41,15 +41,17 @@ excluded from git.
 
 ## 1. Recovered archive: summary
 
-The "archive" is an already extracted folder (no ZIP): `study-01/` with `bench/` (2 Colab benchmark runs),
-`smoke/` (2 smoke runs) and `equal-steps/` (7 variant folders). 110 files, 1.8 GB, of which 55 are Windows
-`:Zone.Identifier` streams (ignored). **Not present:** `study.json`, `inputs.json`, `source.json`, the M1 export
-manifest and its ZIP (they sat in the Drive parent folder or were never written).
+The source is the extracted M1 export `study-01-20261212T041759Z-a3d14e93/` (7.0 GB; layout `export-manifest.json` +
+`study/`): `study/equal-steps/` (7 variants), `bench/` (2 T4 benchmark runs), `smoke/` (2), `study.json`, `inputs.json`
+(630 pinned files, 6.3 GiB, HF revisions 3709e87e... and 4719eb83...), `source.json` (branch
+`sarah/wm-training-strategies`, commit `ee7d957`), two `environment-*.json`. 171 files verified against the manifest
+hashes **(measured)**; 172 extra `:Zone.Identifier` streams are ignored.
 
 What the files prove about the Colab session:
 
 | Item | Value | Source |
 |---|---|---|
+| TF32 | recorded `false` (and code disables it) | `environment-*.json`, trainer code |
 | GPU | Tesla T4 (sm_75, no TF32 hardware) | `invocation-*.json` |
 | Software | torch 2.14.1+cu130, CUDA 13.0, Python 3.13.18 | same |
 | Source commit | `ee7d957b1b74394dcf195999e48fd06a6d325cdb` | same |
@@ -65,46 +67,36 @@ ee7d957 bb1d361`): the training and evaluation code is identical, so local runs 
 `torch.backends.cudnn.allow_tf32 = False`. The study used `--precision fp32`, so TF32 was off on Colab (and a T4
 cannot run it anyway). The same code path runs unchanged on the 5090: TF32 stays off.
 
-## 2. Verification of the seven completed screens
+## 2. Verification of the seven completed screens (complete export)
 
-Select-split metrics at step 1,000 come from the Colab logs/receipts **(measured)**; step 0 (released) is the same in
-every log. "State" = optimizer + scheduler + RNG recovery generation.
+Select-split metrics at step 1,000, all from the Colab logs in the export **(measured)**; step 0 is the released model.
+Every variant: 1,000-step `screen.pt`, step-1000 and step-950 recovery generations with matching receipts, run settings
+equal to what this branch resolves (the check `--resume` performs), `latest_state_step` 1000.
 
-| Variant | 1,000-step weights | State available | regret | h16 | agree | pairwise | Class |
-|---|---|---|---|---|---|---|---|
-| released (step 0) | - | - | 0.1000 | 0.0062 | 0.7489 | 0.9076 | baseline |
-| self (control) | **missing** (`model.pt` is step 0) | none | 0.1267 | 0.0090 | 0.7252 | 0.8961 | missing: repeat |
-| teacher | in step-1000 state | step 1000 (+950) | 0.1076 | 0.0080 | 0.7391 | 0.9010 | **resumable** |
-| scheduled-cosine | `latest.pt` step 1000 | step 950 (receipt rebuilt) | 0.1139 | 0.0089 | 0.7281 | 0.8965 | resumable with 50-step replay |
-| self-combined-1 | `latest.pt` step 1000 | step 950 | 0.4156 | 0.0576 | 0.4855 | 0.7850 | resumable with 50-step replay |
-| diffusion | `latest.pt` step 1000 | none (receipt, `.pt` lost) | 0.3933 | 0.0512 | 0.5047 | 0.7947 | weights only |
-| self-hlinear | `screen.pt` step 1000 | none (receipt, `.pt` lost) | 0.1295 | 0.0097 | 0.7212 | 0.8953 | weights only |
-| self-rank | **missing** | none (only `launch.json`) | - | - | - | - | missing: repeat |
+| Variant | regret | h1 | h4 | h16 | mean | agree | pairwise | train s (T4) | Class |
+|---|---|---|---|---|---|---|---|---|---|
+| **released (step 0)** | **0.1000** | 0.0018 | 0.0029 | 0.0062 | 0.0041 | 0.7489 | 0.9076 | - | baseline |
+| teacher | 0.1076 | 0.0017 | 0.0031 | 0.0080 | 0.0049 | 0.7391 | 0.9010 | 281 | resumable |
+| scheduled-cosine | 0.1139 | 0.0018 | 0.0032 | 0.0089 | 0.0053 | 0.7281 | 0.8965 | 412 | resumable |
+| self (control) | 0.1267 | 0.0020 | 0.0034 | 0.0090 | 0.0055 | 0.7252 | 0.8961 | 426 | resumable |
+| self-hlinear | 0.1295 | 0.0021 | 0.0036 | 0.0097 | 0.0058 | 0.7212 | 0.8953 | 412 | resumable |
+| diffusion | 0.3933 | 0.0029 | 0.0090 | 0.0512 | 0.0239 | 0.5047 | 0.7947 | 282 | resumable |
+| self-combined-1 | 0.4156 | 0.0082 | 0.0237 | 0.0576 | 0.0365 | 0.4855 | 0.7850 | 1,215 | resumable |
+| self-rank | 0.8016 | 0.0421 | 0.1379 | 0.1624 | 0.1450 | 0.3416 | 0.7027 | 833 | resumable |
 
-Settings check: `recover` recomputes, for every variant, the run-settings dictionary this branch would resolve (the
-same comparison `--resume` performs) and requires the checkpoints' recorded `run` to equal it. Any mismatch moves a
-file out of the working copy (see below) instead of silently using it.
+For every variant the lowest-regret evaluation (the `model.pt` checkpoint) is step 0: nothing ever beat the released model
+during training. Use `screen.pt` / `final.pt`, never `model.pt`.
 
 Ranking-run evidence (self-combined-1 log, measured): ranking loss 2.56 -> 2.77-2.93 (uniform guess over the 15
 non-anchor candidates is ln 15 = 2.708, so it ends *worse than uniform*); total gradient norm 47 -> 8-20 against 0.004-0.1
 for prediction-only runs (clip = 1.0); prediction MSE h16 in training 0.005 -> 0.05-0.065.
 
-## 3. Missing or damaged files (from the inventory; confirm with step 4)
+## 3. Missing or corrupted files
 
-| Where | Problem | Consequence |
-|---|---|---|
-| self | no `latest.pt`/`screen.pt`/state/run json/launch json; only `model.pt` (= step 0) and a console log | control weights lost; logged metrics survive |
-| self-rank | only `launch.json` | nothing recoverable |
-| diffusion, self-hlinear | step-1000 receipt present, its 315 MB `.pt` absent | cannot resume; 1,000-step weights exist |
-| scheduled-cosine | step-950 `.pt` present, receipt absent | receipt reconstructed from the file (flagged) |
-| teacher | step-950 `.pt` without receipt (step-1000 intact) | receipt reconstructed (flagged), not needed |
-| self-combined-1, scheduled-cosine | no step-1000 state | extension replays steps 951-1000 on the 5090 |
-| diffusion, self, self-hlinear, self-combined-1 | no `launch.json` for most | rewritten from the (agreeing) study settings |
-| study level | `study.json`, `inputs.json`, `source.json`, export manifest | `study.json` rebuilt from the launch files; `inputs.json` is produced by the data download |
-| all | 55 `:Zone.Identifier` streams | ignored |
-
-No file failed to load (no truncation detected); missing files are simply absent from the download. A receipt
-reconstructed from a `.pt` proves the file is complete and self-consistent, not that it equals the Drive original.
+None for the export: all 171 files hash-verify against `export-manifest.json`, every checkpoint loads, no receipt is
+orphaned, none had to be reconstructed. (Colab-side gaps that are inherent: no invocation record for the Colab sessions
+other than the per-variant `invocation-*.json`, and the two benchmark runs/smoke runs are T4 context only.) The first
+partial download `study-01` is superseded; importing it as well would be refused or redundant.
 
 ## 4. Environment setup and import
 
@@ -113,7 +105,7 @@ reconstructed from a `.pt` proves the file is complete and self-consistent, not 
 mkdir -p ~/backups && cp -a "$SRC" ~/backups/colab-study-01-original && chmod -R a-w ~/backups/colab-study-01-original
 
 # 4.2 read-only inventory (loads checkpoints, writes nothing but the optional JSON)
-python -m scripts.wm_experiments.recover inventory "$SRC"
+python -m scripts.wm_experiments.recover inventory "$SRC"          # all 7: resumable at 1000
 
 # 4.3 import into a NEW study root. Add every further Drive part as another source argument BEFORE importing.
 python -m scripts.wm_experiments.recover import "$SRC" --root $STUDY
@@ -122,16 +114,16 @@ python -m scripts.wm_experiments.recover import "$SRC" --root $STUDY
 #   If you later find more Drive parts, re-run into a different root (e.g. runs/wm-local-2); an existing root is never merged.
 
 # 4.4 training data: ONE download is unavoidable (the on-policy shards are not on this machine)
-#     6.14 GiB compressed (measured, HF metadata), pinned revision 3709e87e..., 937 GB free here. The released model and
+#     6.14 GiB compressed (measured, HF metadata), 937 GB free here. The import installs the Colab-time inputs.json,
+#     so every shard is verified against the exact SHA256 pins the Colab study used (HF revision 3709e87e...). The released model and
 #     goals are NOT downloaded: their SHA256 already match the pins (26590118...21aa, 806baf20...a965, measured).
 python -m scripts.wm_experiments.colab download --root $STUDY
 python -m scripts.wm_experiments.local verify-data --root $STUDY      # same 531 shards / 33,984 states as Colab
 python -m scripts.wm_experiments.local status --root $STUDY
 ```
 
-The `inputs.json` written by `download` pins the *current* upstream revision; the Colab-time pin was never saved, so
-equality of the shard set is established by `verify-data` (names and state counts equal the Colab `run-*.json`), not
-by hashes.
+The imported `inputs.json` is the Colab-time pin set, so `download` fetches exactly those revisions and verifies every
+SHA256; `verify-data` additionally compares shard names and state counts with the Colab `run-*.json`.
 
 Storage and equivalence: sampling indices are drawn on the compute device with the run's generator for every
 `--data-device`, shards are concatenated in the same sorted order, and `data_device` is not part of the resume check.
@@ -166,9 +158,7 @@ Skipping completed variants, resuming interrupted ones, the fixed 5,000-step sch
 unchanged `colab.run_variants` logic. Each command stops when its variants finish and never starts another batch.
 
 ```bash
-# Batch 0 - NOT in your list: repeats only what the download lost (self control + self-rank). Run first; the self
-# control is required by every comparison and by the extension stage.
-python -m scripts.wm_experiments.local run --root $STUDY --batch-id 0 --data-device gpu
+# (No batch 0 needed: the complete export has every Colab result. Batches 1-2 are never offered.)
 
 # Batch 3: scheduled-const50, scheduled-sigmoid, diffusion-full
 python -m scripts.wm_experiments.local run --root $STUDY --batch-id 3 --data-device gpu
@@ -181,7 +171,7 @@ python -m scripts.wm_experiments.local run --root $STUDY --variants self-hfinal 
 python -m scripts.wm_experiments.local run --root $STUDY --batch-id 4 --jobs 2 --data-device mmap --bench $STUDY/bench-local/<run>/bench-concurrency.json
 ```
 
-Variants never repeated by these commands: teacher, scheduled-cosine, diffusion, self-combined-1, self-hlinear (a run
+Variants never repeated by these commands: the seven Colab variants (a run
 of `--batch-id 1/2` is not offered). A training or evaluation error stops that command; rerunning it resumes.
 
 ## 8-9. Evaluate all 15 + the released model, then consolidate
@@ -207,9 +197,9 @@ was resumed across machines is `T4+5090`; `screen_origin` says which GPU produce
 **Equal-step comparison** = every row at 1,000 steps (the main table). **Equal-compute** tables exist only if you
 create `equal-compute-<GPU>` groups (`colab run --budget compute` needs a benchmark taken on that same GPU) and are
 written separately per GPU; training seconds are never compared across GPUs, and T4 seconds are context only.
-The `self` and `self-rank` rows will be `5090` (repeated here), the others mostly `T4`: the 5090-trained control is
-compared with T4-trained variants at equal steps, which is valid for step count but carries cross-GPU numerical
-differences (section 16).
+The seven Colab variants are `T4`, the eight new ones `5090`, and extended variants `T4+5090`. Because the control (`self`)
+is T4-trained, the new 5090-trained variants are compared with it at equal steps, which is valid for step count but
+carries cross-GPU numerical differences (section 17).
 
 ## 10. Why the ranking objectives hurt (analysis; nothing was changed)
 
@@ -230,7 +220,7 @@ Evidence from the logs (above) and the code (`wm_strategies.candidate_ranking`):
   (detached), so the loss rewards a predicted cost *scale* that need not be calibrated; a defect in this could add to the
   instability and is checked below.
 
-Affected completed runs: self-combined-1 and (lost) self-rank; the pending combined/pairwise variants share the target
+Affected completed runs: self-combined-1 (regret 0.416) and self-rank (regret 0.802, the worst of all); the pending combined/pairwise variants share the target
 and scaling, so their negative results would carry the same caveat. Run the diagnostics once the data is local:
 
 ```bash
@@ -260,10 +250,9 @@ by regret (double weight), mean MSE and pairwise accuracy among variants that ar
 `self` as the control exactly once. Extension restores optimizer, scheduler, three generators and the Python/NumPy/CUDA
 RNG from the newest valid generation, keeps the 5,000-step cosine LR and scheduled-sampling schedule (the step counter
 is part of the state; `steps` is part of the run check, so a different length is refused) and never restarts at step 0.
-`extend` refuses variants without a recovery state instead of resetting anything: **diffusion and self-hlinear cannot
-be extended from saved state**; scheduled-cosine and self-combined-1 replay steps 951-1000 on the 5090 first (then they
-are `T4+5090` variants); teacher continues exactly from step 1,000. Repeating a weights-only variant from scratch to
-5,000 steps (new folder, `--budget` machinery) is possible but is a new 5090 experiment.
+All seven Colab variants carry a step-1000 state, so every one of them can be extended and continues exactly from step
+1,000 (they become `T4+5090` variants). `extend` still refuses any variant without a recovery state instead of resetting
+anything.
 
 Closed-loop screening of 1,000-step checkpoints needs no extension: use section 13 on `equal-steps/<v>/screen.pt` first.
 
@@ -367,7 +356,6 @@ tooling; scenes, seeds, horizon, target count and metric are never edited.
 | Data download | 6.14 GiB disk (+ ~5.2 GiB mmap cache, + val) | link-speed bound | measured size |
 | Light variant, 1,000 steps (self, teacher, scheduled, hlinear, hfinal, diffusion*) | 1.3-1.6 GiB peak + 5.19 GiB data | T4: 195-430 s (measured); 5090: **~1-3 min (estimate, 2-4x faster)** | T4 `bench.json`, Colab logs |
 | Ranking variants (combined-0.1/1/pairwise, teacher-combined-1, self-rank) | 4.5-5.6 GiB peak + 5.19 GiB data | T4: 790-1,215 s (measured); 5090: **~4-8 min (estimate)** | same |
-| Batch 0 (self, self-rank) | as above | T4-equivalent 19 min; 5090 ~5-10 min (estimate) | |
 | Batch 3 | 6.5-6.8 GiB per process | T4-equivalent 12 min; 5090 ~3-6 min (estimate) | |
 | Batch 4 | 6.5-10.8 GiB per process | T4-equivalent 58 min; 5090 ~15-30 min (estimate) | |
 | Select-split evaluation, 16 models | a few GiB | not measured | |
@@ -387,8 +375,8 @@ and the limit is compute and CPU, which the benchmark decides.
 * **Cross-GPU reproducibility:** states restore on any CUDA device (RNG states are plain tensors), but results will not be
   bit-identical: Colab ran torch 2.14.1/Python 3.13 on a T4, local is torch 2.14.0/Python 3.12 on a 5090 (different
   kernels and reduction order, fp32 without TF32 on both). Expect small trajectory differences after resuming; the
-  50-step replays and the 5090-repeated `self` control are therefore not identical to what a T4 would have produced.
-  The control being re-run locally while most variants are T4 is the main equal-step caveat.
+  continuation of the T4 runs on the 5090 is therefore not what the T4 would have produced. The main equal-step caveat:
+  the control and all seven screens are T4-trained while the eight new screens are 5090-trained.
 * **Mixed provenance** is recorded per variant (`provenance.json`, `invocation-*.json`) and drives the labels in every table.
 * **`model.pt` is not a trained model here:** it tracks the best select regret, which is step 0 (the released model) for
   every variant; use `screen.pt`/`final.pt`.
