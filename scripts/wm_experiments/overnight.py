@@ -68,6 +68,77 @@ def frozen_json(path, value):
         atomic_json(path, value)
 
 
+
+def pin_protocol(path, value):
+    """Keep scientific settings immutable; record orchestration repairs separately."""
+    path = Path(path)
+    if path.exists():
+        previous = read(path)
+        scientific = lambda v: {k: x for k, x in v.items() if k != 'orchestrator_commit'}
+        if scientific(previous) != scientific(value):
+            raise RuntimeError(f'Pinned input/settings changed: {path}; preserve this run and investigate')
+    else:
+        atomic_json(path, value)
+
+
+def recover_launch_source(directory, path, report):
+    """Recover an unfinished manifest only with stdout AND a later launch receipt."""
+    records = [(p, read(p)) for p in sorted(Path(directory).glob('launches/*/launch.json'))]
+    candidates = []
+    sample = report['sample_seed']
+    for record_path, rec in records:
+        if sample not in rec.get('pending_sample_seeds', []):
+            continue
+        if rec.get('git', {}).get('commit') != report['code'] or rec.get('git', {}).get('dirty') is not False:
+            continue
+        command = rec.get('command', [])
+        try:
+            out_dir = command[command.index('--out-dir') + 1]
+            sample_start = command.index('--sample-seeds') + 1
+            samples = []
+            for token in command[sample_start:]:
+                if token.startswith('--'):
+                    break
+                samples.append(int(token))
+            if Path(out_dir).resolve() != Path(directory).resolve() or sample not in samples:
+                continue
+            started = datetime.fromisoformat(rec['started'])
+        except (ValueError, KeyError, IndexError):
+            continue
+        if started.timestamp() > path.stat().st_mtime:
+            continue
+        receipts = [p for p, later in records
+                    if datetime.fromisoformat(later['started']) > started
+                    and later.get('completed_before', {}).get(str(sample)) == str(path)]
+        stdout = record_path.parent / 'stdout.log'
+        if not receipts or not stdout.is_file():
+            continue
+        matched = False
+        for line in stdout.read_text().splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(row, dict):
+                continue
+            if (row.get('sample_seed') == sample and row.get('policy') == report['policy']
+                    and row.get('config') == report['config']
+                    and all(row.get(k) == v for k, v in report['summary'].items())):
+                matched = True
+        if not matched:
+            continue
+        sig = rec.get('timing_signature') or {}
+        candidates.append(dict(origin='launch', gpu_uuids=tuple(sig.get('gpu_uuids', [])),
+                               gpu_count=sig.get('gpu_count'), workers=rec.get('workers'),
+                               record=str(record_path),
+                               sha256={k: a.get('sha256') for k, a in rec.get('artifacts', {}).items()},
+                               recovery='matching completed stdout summary and later completed_before receipt',
+                               evidence={str(p): sha256(p) for p in [record_path, stdout, *receipts]},
+                               report_sha256=sha256(path)))
+    assert len(candidates) <= 1, f'Ambiguous recovered launch provenance: {path}'
+    return candidates[0] if candidates else None
+
+
 def definitions():
     released = PROJECT / C.ARTIFACTS['world_model'][0]
     s4a = PROJECT / C.ARTIFACTS['s4a_policy'][0]
@@ -284,8 +355,11 @@ class Workflow:
         lock = read(PROJECT / 'runs/final_evaluation/timing_lock.json')
         assert lock['gpu_uuids'] == [self.uuid] and lock['workers'] == 10 and lock['gpu_count'] == 1
         self.pins = self.pin_inputs()
-        frozen_json(self.out / 'protocol.json', dict(rule=RULE, specs=self.spec, evaluator_commit=self.code,
+        pin_protocol(self.out / 'protocol.json', dict(rule=RULE, specs=self.spec, evaluator_commit=self.code,
                     orchestrator_commit=commit(REPO), gpu_uuid=self.uuid, workers=10, pins=self.pins))
+        atomic_json(self.out / 'orchestration-revisions' / f'{uuid.uuid4().hex}.json',
+                    dict(commit=commit(REPO), source_sha256=sha256(__file__),
+                         recorded_at=datetime.now(timezone.utc).isoformat()))
         (self.out / 'SELECTION_RULE.md').write_text('# Frozen before confirmation\n\n' + json.dumps(RULE, indent=2) + '\n')
 
     def pin_inputs(self):
@@ -321,6 +395,10 @@ class Workflow:
                 continue
             validate(path, spec, expected_scenes, sample, self.code)
             source = timings.get(path.name)
+            if source is None:
+                source = recover_launch_source(directory, path, r)
+                if source:
+                    atomic_json(self.out / 'recovered-provenance' / directory.name / path.name, source)
             assert source and source['origin'] == 'launch', f'Missing launch provenance: {path}'
             assert list(source['gpu_uuids']) == [self.uuid] and source['gpu_count'] == 1 and source['workers'] == 10
             hashes = source['sha256']

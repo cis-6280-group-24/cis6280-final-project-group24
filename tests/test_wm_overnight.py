@@ -70,5 +70,58 @@ class OvernightRuleTests(unittest.TestCase):
             select(dev, confirm, base1, base2)
 
 
+
+class ProvenanceRecoveryTests(unittest.TestCase):
+    def test_recovery_requires_log_receipt_and_matching_summary(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from scripts.wm_experiments.overnight import recover_launch_source
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            report_path = root / 'result.json'
+            report = dict(sample_seed=0, code='abc', policy='/policy',
+                          config={'generate': 16}, summary={'episodes': 300, 'mean_max_placed': 2.3})
+            report_path.write_text(json.dumps(report))
+            first = root / 'launches/first'
+            second = root / 'launches/second'
+            first.mkdir(parents=True)
+            second.mkdir(parents=True)
+            rec = dict(pending_sample_seeds=[0, 2, 3], git=dict(commit='abc', dirty=False),
+                       command=['python', '--out-dir', str(root), '--sample-seeds', '0', '2', '3'],
+                       started='2020-01-01T00:00:00+00:00',
+                       timing_signature=dict(gpu_uuids=['gpu'], gpu_count=1), workers=10,
+                       artifacts={'world_model': {'sha256': 'hash'}})
+            (first / 'launch.json').write_text(json.dumps(rec))
+            receipt = dict(started='2020-01-02T00:00:00+00:00',
+                           completed_before={'0': str(report_path)})
+            (second / 'launch.json').write_text(json.dumps(receipt))
+            self.assertIsNone(recover_launch_source(root, report_path, report))
+            row = dict(sample_seed=0, policy='/policy', config=report['config'], **report['summary'])
+            (first / 'stdout.log').write_text(json.dumps(row))
+            source = recover_launch_source(root, report_path, report)
+            self.assertEqual(source['sha256']['world_model'], 'hash')
+            self.assertEqual(source['workers'], 10)
+            row['mean_max_placed'] = 2.4
+            (first / 'stdout.log').write_text(json.dumps(row))
+            self.assertIsNone(recover_launch_source(root, report_path, report))
+            (first / 'stdout.log').write_text(json.dumps(dict(row, mean_max_placed=2.3)))
+            (second / 'launch.json').write_text(json.dumps(dict(receipt, completed_before={})))
+            self.assertIsNone(recover_launch_source(root, report_path, report))
+
+    def test_protocol_repair_preserves_original_and_rejects_scientific_changes(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from scripts.wm_experiments.overnight import pin_protocol, read
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'protocol.json'
+            original = dict(orchestrator_commit='old', pins={'teacher': 'hash'}, workers=10)
+            pin_protocol(path, original)
+            pin_protocol(path, dict(original, orchestrator_commit='fixed'))
+            self.assertEqual(read(path), original)
+            with self.assertRaises(RuntimeError):
+                pin_protocol(path, dict(original, workers=8))
+
+
 if __name__ == '__main__':
     unittest.main()

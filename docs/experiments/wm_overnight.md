@@ -160,3 +160,26 @@ Estimates based on the user's measured ~34–35 minutes per64-scene planner run:
 
 No execution or tests were performed during implementation. A provided regression test file is
 for later manual execution only; this is not a claim that the unattended runtime has been tested.
+
+### Resuming after a missing seed-0 launch-provenance error
+
+An interrupted historical launcher may have written a complete report and stdout summary
+without finalizing its `new_reports` manifest. Recovery requires the original clean evaluator
+commit, the requested sample seed and output directory, a matching complete stdout summary,
+and a later launch's `completed_before` receipt for that exact report. The usual checkpoint
+hash, physical GPU, worker-count, configuration and full scene-set checks still apply.
+Evidence hashes are saved under `recovered-provenance/`; historical files are not modified.
+
+Orchestration repairs may change the driver commit. The original protocol is retained,
+all scientific settings and artifact hashes must still match, and each invocation records
+its current driver commit and source hash under `orchestration-revisions/`.
+
+If the named tmux session has a dead pane, manually resume with:
+
+```bash
+tmux respawn-pane -t wm-overnight:0.0 'bash ~/projects/cis6280-final-project/.worktrees/wm-strategies/scripts/wm_experiments/run_overnight.sh'
+tmux attach -t wm-overnight
+```
+
+This retains verified reuse and does not rerun the completed policy baseline. Recovery
+tests were authored but not executed.
