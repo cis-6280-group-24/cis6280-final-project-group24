@@ -56,6 +56,81 @@ Exact commands are copied under evidence/official/*/seed-*/attempt-*/command.sh.
 Their historical absolute paths identify the runs; adjust installation paths only when reproducing.
 They are validation commands, not guesses at the unreleased held-out command.
 
+## Run the selected configuration (Ubuntu / WSL)
+
+The commands below are **manual reproduction instructions**, not a request to rerun the
+already completed evaluations. A fresh 900-episode validation run takes approximately eight
+hours on the measured RTX5090 setup. No training is needed for the selected configuration.
+
+Prerequisites: the existing project Python environment with PyTorch/CUDA and MuJoCo/EGL,
+the final-eval checkout with simulator assets, the s4a policy checkpoint, released world model,
+and validation goals at the paths below. This block does not install packages or download assets.
+For a new machine, follow the repository simulator/setup instructions first and obtain the
+external checkpoints; policy weights are not stored in Git.
+
+Run this whole block in a WSL terminal. Change PROJECT if your project is installed elsewhere.
+It uses a subshell so stopping on a failed check does not close your terminal.
+
+```bash
+(
+set -euo pipefail
+PROJECT="$HOME/projects/cis6280-final-project"
+EVAL="$PROJECT/.worktrees/final-eval"
+source "$PROJECT/.venv/bin/activate"
+cd "$EVAL"
+
+# Use the exact evaluated runtime, without modifying the checkout.
+test "$(git rev-parse HEAD)" = "d695fcee00edc842defac725f4e0252794b6cb8c"
+test -z "$(git diff --name-only HEAD)"
+test -d assets/sharpa
+
+# Verify the exact policy, released world model, and validation goals.
+(
+cd "$PROJECT"
+sha256sum --check <<'HASHES'
+97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338  assignment/training/shared_data/step-010000.pt
+26590118c9cb38e6af88248a3379c6622c89160d605d68e7d48f586527e821aa  checkpoints/jepa/smwm-c3/model.pt
+806baf20fe85e4e48a071e97625624ac704a4cb5c1b1a2a98f6384ab134fa965  dataset/goals/scripted-val300-every80/goals.npz
+HASHES
+)
+
+export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl OMP_NUM_THREADS=1
+export PYTHONUNBUFFERED=1
+
+# New directory per invocation; existing results are not overwritten.
+OUT="$(mktemp -d "$PROJECT/runs/final-sequential-released-XXXXXXXX")"
+printf 'Results directory: %s\n' "$OUT"
+
+python -m scripts.final_evaluation.launch run \
+  --config s4a_sequential16 \
+  --data-root "$PROJECT" \
+  --out-root "$OUT" \
+  --gpus 0 \
+  --workers 10 \
+  --sample-seeds 0 2 3
+)
+```
+
+The registered s4a_sequential16 configuration uses the updated policy, released world model,
+sequential planner and the exact inference settings listed above. The launcher fixes the
+official 300-scene validation protocol, target4 and horizon1795, records launch provenance and
+hashes, and runs only this configuration. It does not train or launch the teacher configuration.
+
+The output is under the printed directory's s4a_sequential16 subdirectory. Evaluator JSONs
+contain per-episode metrics and mean agent_s; launches/ contains command.sh and launch.json.
+To resume an interrupted reproduction, rerun the launcher with the SAME printed --out-root
+rather than creating another directory. Complete sample seeds are reused; a partial seed may
+need to run again. Do not launch a duplicate while the first invocation is still running.
+
+The measured 0.967x ratio belongs to the archived evaluation. A reproduction's compute ratio
+requires a compatible official baseline on the same GPU and worker count; do not transplant
+this timing ratio to another machine.
+
+If the final-eval checkout is missing, create a separate checkout of the recorded commit
+without switching or editing the current worktree, and follow its setup instructions for assets.
+See the archived per-seed command.sh files for the exact direct evaluator invocations used
+to produce the reported numbers.
+
 ## Validation and AI assistance
 This update copied existing results, checked original report hashes against completion receipts,
 and recorded final settings. No new training, simulations, benchmarks or tests were run.
