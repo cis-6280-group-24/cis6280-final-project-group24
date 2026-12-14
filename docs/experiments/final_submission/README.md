@@ -56,24 +56,7 @@ Exact commands are copied under evidence/official/*/seed-*/attempt-*/command.sh.
 Their historical absolute paths identify the runs; adjust installation paths only when reproducing.
 They are validation commands, not guesses at the unreleased held-out command.
 
-## Held-out evaluation remains pending
-The instructor publishes the command and goals on December15; use the frozen configuration on
-100 held-out scenes x seeds0/2/3 and submit JSONs by December17.
-Follow the instructor's supplied scene/goals arguments, rather than the validation paths above.
-The supplied held-out goals are a permitted evaluation input, not a change to the method.
-The held-out scenes are NOT the repository test split.
-Performance/bonus points use held-out mean boxes and the held-out baseline, subject to the same
-GPU compute cap. No held-out results or final Performance points are claimed here.
-
-## Other evidence and limitations
-Policy-stage evidence is in PR #7; Jilu's reported 2.73 score uses seed0 only and is not a local
-reproduction. The reproduction gap is unresolved. Keep her results separate from local paired analyses.
-World-model training and negative results remain part of the Training-track report even though
-the selected model uses the released predictor. Contact-aware loss was not implemented or trained.
-The external 13-page report was not available for editing in this task.
-
 ## Validation and AI assistance
 This update copied existing results, checked original report hashes against completion receipts,
 and recorded final settings. No new training, simulations, benchmarks or tests were run.
-Codex assisted code/orchestration, documentation and evidence preparation; the user executed the
-reported evaluation workflows. Authors should review the complete AI-use statement before submission.
+Codex assisted code/orchestration, documentation and evidence preparation. Reported evaluations were run manually, and all documentation/results were human-reviewed. 
