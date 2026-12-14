@@ -183,3 +183,7 @@ tmux attach -t wm-overnight
 
 This retains verified reuse and does not rerun the completed policy baseline. Recovery
 tests were authored but not executed.
+
+
+## Final selection update (December 14)
+The user selected sequential + released after the additional complete 900-episode evaluations. See [final_submission/README.md](final_submission/README.md) and final_submission/final_selection.json. The earlier workflow policy-only selection remains historical evidence; held-out evaluation is pending.
