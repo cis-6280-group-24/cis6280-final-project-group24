@@ -41,9 +41,9 @@ exit "$STATUS"
 )
 ```
 
-No tests, training, benchmarks or evaluations were executed while assembling this branch.
-Do not describe the integrated suite as passing until its actual output is reviewed.
-Keep the final held-out results pending until the instructor command is run with the frozen method.
+[Historical, at branch assembly] No tests, training, benchmarks or evaluations were executed while assembling this branch.
+[Update, Dec 14] The integrated suite has since been run and passed (next sections). The instructor later clarified that there is no
+held-out test set: the official results are the 300-scene, seeds 0/2/3 validation evaluations already archived. No evaluation is pending.
 
 ## Released-model compatibility check — December 14, 2026
 The direct inference comparison passed **192 checks**, all bitwise equal with zero maximum
@@ -70,4 +70,17 @@ Use the existing project virtual environment. Git history must contain d695fce.
 The script records source/checkpoint/input hashes, software and GPU details.
 This is strong direct evidence for the checked deterministic inference path, not a universal
 proof, cross-hardware reproducibility claim, full-suite pass or new closed-loop score.
-The full integrated suite still needs a clean rerun after simulator assets are connected.
+[Historical, superseded by the next section] The full integrated suite needed a clean rerun after simulator assets were connected.
+
+## Integrated test run — December 14, 2026
+Command: the manual integrated test command above (`python -m unittest discover -s tests -v`), on the `sarah/final-submission` checkout at 6c68aeb
+(plus untracked simulator hand assets under `assets/sharpa`, which are fetched, not committed). Logs are preserved in
+[`results/verification/test_logs/`](../../../results/verification/test_logs/).
+
+| Run | Log | Result |
+|---|---|---|
+| 1 (19:44) | `integrated-20261214-194430_FAILED_missing_assets.log` | 206 tests in 43.426 s: **FAILED (failures=3, errors=9)**. Nine errors are `FileNotFoundError` for `assets/sharpa/wave_01/right_sharpa_wave/right_sharpa_wave.xml` (hand assets absent from the new checkout); three failures are in `test_recording_v2` (collector tests that also build the hand model). |
+| 2 (19:48), after installing the hand assets | `integrated-20261214-194837_PASSED.log` | 206 tests in **61.388 s: OK** (exit status 0) |
+
+The failing first run was an environment setup problem, not a code defect; no Python source was changed between runs. The 192-check released-model
+inference comparison above also passed. Together these close the two items listed as pending earlier in this file. They do not constitute a new closed-loop score.

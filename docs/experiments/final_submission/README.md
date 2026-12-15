@@ -53,10 +53,10 @@ The planner/evaluator, policy sampler and simulator files are unchanged from tha
 commit. The shared jepa.py includes the training branch's optional noise-conditioned models;
 the selected released checkpoint uses the default deterministic path. Direct original-versus-integrated inference comparison passed 192 bitwise-equality checks
 on CPU FP32, CUDA FP32 and evaluator CUDA autocast. See INTEGRATION.md and
-inference_compatibility.json. A clean full-suite rerun remains pending.
+inference_compatibility.json. The clean full-suite rerun passed (206 tests, 61.388 s); logs in results/verification/test_logs/.
 See [INTEGRATION.md](INTEGRATION.md) for scope and manual validation commands.
 
-Submit the reviewed integrated commit hash after validation. External checkpoints, datasets and
+Submit the reviewed integrated commit hash. External checkpoints, datasets and
 simulator assets still require setup; code integration does not embed those artifacts.
 Exact historical commands are copied under evidence/official/*/seed-*/attempt-*/command.sh.
 

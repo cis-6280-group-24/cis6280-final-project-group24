@@ -6,7 +6,7 @@
     "supersedes":  "Historical runs/wm-overnight-priority-v1/selected.json (policy-only); original record retained",
     "evaluator_commit":  "d695fcee00edc842defac725f4e0252794b6cb8c",
     "runtime_branch":  "sarah/final-submission",
-    "standalone_branch_integration":  "code integrated; external assets required; integrated tests pending",
+    "standalone_branch_integration":  "code integrated; external assets required; integrated test suite passed (206 tests) and released-model inference compatibility passed (192 checks), Dec 14 2026",
     "policy":  "assignment/training/shared_data/step-010000.pt",
     "policy_sha256":  "97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338",
     "world_model":  "checkpoints/jepa/smwm-c3/model.pt",
@@ -40,13 +40,7 @@
                     "compute_ratio":  0.96681491667306585
                 },
     "held_out":  {
-                     "sample_seeds":  [
-                                          0,
-                                          2,
-                                          3
-                                      ],
-                     "status":  "pending",
-                     "scenes":  100,
-                     "use_instructor_supplied_command_and_goals":  true
+                     "status":  "not applicable",
+                     "note":  "Instructor clarification: there is no held-out test set; official results are the 300-scene validation evaluation with sample seeds 0, 2, 3, already completed. The earlier pending 100-scene held-out plan (sample seeds 0, 2, 3; instructor command and goals) is history only."
                  }
 }
