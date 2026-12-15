@@ -2,7 +2,10 @@
 # Run manually, preferably inside tmux. Repeating this command resumes the same workflow.
 set -euo pipefail
 WORKTREE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PROJECT="$(cd "$WORKTREE/../.." && pwd)"
+PROJECT="$WORKTREE"
+if [[ "$(basename "$(dirname "$WORKTREE")")" == ".worktrees" ]]; then
+    PROJECT="$(cd "$WORKTREE/../.." && pwd)"
+fi
 OUT="$PROJECT/runs/wm-overnight-priority-v1"
 mkdir -p "$OUT/logs"
 if [[ -n "${TMUX:-}" ]]; then

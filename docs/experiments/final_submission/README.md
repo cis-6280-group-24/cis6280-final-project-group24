@@ -42,19 +42,22 @@ Inference precision behavior remains that of the recorded evaluator; FP32 predic
 settings must not be misrepresented as disabling all evaluator encoder autocast.
 
 ## Code freeze and reproducibility
-The actual evaluated implementation is commit d695fcee00edc842defac725f4e0252794b6cb8c
-on sarah/final-evaluation. Policy training was merged into main through PR #7.
-The current branch supplies the world-model study, orchestration and final selection evidence.
+This integrated branch, sarah/final-submission, contains both the evaluated planner/runtime and
+the world-model study. A separate final-eval checkout is no longer required for the selected
+configuration or for importing the study tests.
+The original results were produced at d695fcee00edc842defac725f4e0252794b6cb8c; their code IDs and
+archived commands are retained unchanged. They are not represented as evaluations of this new commit.
+Policy training was already merged into main through PR #7.
 
-**This documentation commit does not integrate those branches into one standalone submission checkout.**
-For the code freeze, identify the evaluated commit above as the runtime source and this branch's
-final-selection commit as the configuration/evidence record. If the submission requires one integrated
-commit, integration remains necessary before declaring that requirement complete.
-Checkpoints are external artifacts pinned by SHA256, not embedded in Git.
+The planner/evaluator, policy sampler and simulator files are unchanged from that evaluated
+commit. The shared jepa.py includes the training branch's optional noise-conditioned models;
+the selected released checkpoint uses the default deterministic path. Static review found no
+intended inference change; integrated tests and runtime validation are still pending.
+See [INTEGRATION.md](INTEGRATION.md) for scope and manual validation commands.
 
-Exact commands are copied under evidence/official/*/seed-*/attempt-*/command.sh.
-Their historical absolute paths identify the runs; adjust installation paths only when reproducing.
-They are validation commands, not guesses at the unreleased held-out command.
+Submit the reviewed integrated commit hash after validation. External checkpoints, datasets and
+simulator assets still require setup; code integration does not embed those artifacts.
+Exact historical commands are copied under evidence/official/*/seed-*/attempt-*/command.sh.
 
 ## Run the selected configuration (Ubuntu / WSL)
 
@@ -63,7 +66,7 @@ already completed evaluations. A fresh 900-episode validation run takes approxim
 hours on the measured RTX5090 setup. No training is needed for the selected configuration.
 
 Prerequisites: the existing project Python environment with PyTorch/CUDA and MuJoCo/EGL,
-the final-eval checkout with simulator assets, the s4a policy checkpoint, released world model,
+this integrated checkout with simulator assets, the s4a policy checkpoint, released world model,
 and validation goals at the paths below. This block does not install packages or download assets.
 For a new machine, follow the repository simulator/setup instructions first and obtain the
 external checkpoints; policy weights are not stored in Git.
@@ -75,12 +78,12 @@ It uses a subshell so stopping on a failed check does not close your terminal.
 (
 set -euo pipefail
 PROJECT="$HOME/projects/cis6280-final-project"
-EVAL="$PROJECT/.worktrees/final-eval"
+EVAL="$PROJECT/.worktrees/final-submission"
 source "$PROJECT/.venv/bin/activate"
 cd "$EVAL"
 
-# Use the exact evaluated runtime, without modifying the checkout.
-test "$(git rev-parse HEAD)" = "d695fcee00edc842defac725f4e0252794b6cb8c"
+# Confirm the evaluated runtime is included in this integrated checkout.
+git merge-base --is-ancestor d695fcee00edc842defac725f4e0252794b6cb8c HEAD
 test -z "$(git diff --name-only HEAD)"
 test -d assets/sharpa
 
@@ -98,6 +101,7 @@ export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl OMP_NUM_THREADS=1
 export PYTHONUNBUFFERED=1
 
 # New directory per invocation; existing results are not overwritten.
+mkdir -p "$PROJECT/runs"
 OUT="$(mktemp -d "$PROJECT/runs/final-sequential-released-XXXXXXXX")"
 printf 'Results directory: %s\n' "$OUT"
 
@@ -126,8 +130,8 @@ The measured 0.967x ratio belongs to the archived evaluation. A reproduction's c
 requires a compatible official baseline on the same GPU and worker count; do not transplant
 this timing ratio to another machine.
 
-If the final-eval checkout is missing, create a separate checkout of the recorded commit
-without switching or editing the current worktree, and follow its setup instructions for assets.
+For a new installation, clone sarah/final-submission as a single checkout
+and set PROJECT (external data/environment) and EVAL (source checkout) accordingly. Follow its setup instructions for assets.
 See the archived per-seed command.sh files for the exact direct evaluator invocations used
 to produce the reported numbers.
 

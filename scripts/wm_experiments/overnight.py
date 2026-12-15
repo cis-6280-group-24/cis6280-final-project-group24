@@ -21,10 +21,8 @@ from assignment.training.training.durable_checkpoint import atomic_json, sha256
 from scripts.wm_experiments.closed_loop import check as checkpoint_check
 
 REPO = Path(__file__).resolve().parents[2]
-PROJECT = REPO.parents[1]
-FINAL = PROJECT / '.worktrees/final-eval'
-import scripts
-scripts.__path__.append(str(FINAL / 'scripts'))
+PROJECT = REPO.parents[1] if REPO.parent.name == '.worktrees' else REPO
+FINAL = REPO  # Integrated evaluator; no sibling source checkout required.
 from scripts.final_evaluation import configs as C, reports as R
 
 HISTORY = PROJECT / 'runs/dev_eval/wm-planners-20261212-154104'
@@ -384,7 +382,7 @@ class Workflow:
             assert sha256(path) == digest, f'Pinned checkpoint/goals changed: {path}'
         if capture(['git', 'diff', '--name-only', 'HEAD'], FINAL):
             raise RuntimeError('Evaluator checkout has tracked modifications; stop for review')
-        assert (FINAL / 'assets/sharpa').exists(), 'Missing simulator assets in final-eval worktree'
+        assert (FINAL / 'assets/sharpa').exists(), 'Missing simulator assets in integrated checkout'
 
     def sources(self, directory, spec, expected_scenes, sample):
         """Only official launch records establish reusable official hash/timing provenance."""

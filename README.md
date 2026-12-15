@@ -1,5 +1,10 @@
 # World Model Gym
 
+## Final project submission
+
+The integrated submission branch combines the sequential planner, policy training, world-model study and result evidence. See [final configuration and run commands](docs/experiments/final_submission/README.md) and [integration status and test command](docs/experiments/final_submission/INTEGRATION.md). External checkpoints/assets are required; integrated tests are pending.
+
+
 This repository contains the MuJoCo dexterous manipulation simulator and the **CIS 6280 course assignment on four-box stacking with a latent world model**. A simulated 22-joint Sharpa Wave five-finger hand mounted on a 3-DoF wrist stage must grasp and stack four boxes (two 55 mm and two 85 mm tall) in a goal zone using only two wrist-camera RGB views.
 
 <p align="center">
