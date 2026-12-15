@@ -1,5 +1,13 @@
 # Training Track
 
+## Free Colab fine-tuning study
+
+Use the [manual-batch Colab notebook](colab_world_model.ipynb) and
+[setup, recovery, and RTX 5090 transfer instructions](../../docs/experiments/colab_world_model.md)
+for the 15-variant predictor study on a free T4. Training and evaluation require explicit
+per-cell confirmation. The notebook and new tests have not been executed.
+
+
 This directory contains the five-stage pipeline that produced the checkpoints used in the [planning track](../planning/README.md): data collection, world-model pretraining, policy training, world-model finetuning, and evaluation. Every stage has a pretrained artifact on Hugging Face, so you can start at whichever stage you want to study or modify.
 
 All commands below should be run from the repository root after setting up the local environment (`bash scripts/setup.sh`, `source .venv/bin/activate`, and `export MUJOCO_GL=egl`).

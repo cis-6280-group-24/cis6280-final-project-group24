@@ -1,0 +1,52 @@
+{
+    "status":  "final_configuration_selected_by_user",
+    "selected_on":  "2026-12-14",
+    "chosen":  "sequential_released",
+    "decision_basis":  "Manual final selection after completed 900-episode validation comparisons",
+    "supersedes":  "Historical runs/wm-overnight-priority-v1/selected.json (policy-only); original record retained",
+    "evaluator_commit":  "d695fcee00edc842defac725f4e0252794b6cb8c",
+    "runtime_branch":  "sarah/final-evaluation",
+    "standalone_branch_integration":  "pending; this configuration record is not a standalone runtime integration",
+    "policy":  "assignment/training/shared_data/step-010000.pt",
+    "policy_sha256":  "97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338",
+    "world_model":  "checkpoints/jepa/smwm-c3/model.pt",
+    "world_model_sha256":  "26590118c9cb38e6af88248a3379c6622c89160d605d68e7d48f586527e821aa",
+    "kind":  "sequential",
+    "config":  {
+                   "candidates":  16,
+                   "generate":  16,
+                   "execute":  1,
+                   "tau":  0.25,
+                   "noise_scale":  0.5
+               },
+    "validation":  {
+                       "target_count":  4,
+                       "scenes":  300,
+                       "workers":  10,
+                       "goals":  "dataset/goals/scripted-val300-every80/goals.npz",
+                       "gpu_uuid":  "GPU-625738cb-ec5e-0ba1-b34f-7465096f0a2a",
+                       "horizon":  1795,
+                       "sample_seeds":  [
+                                            0,
+                                            2,
+                                            3
+                                        ]
+                   },
+    "metrics":  {
+                    "mean_agent_s":  149.68088888888889,
+                    "mean_peak_boxes":  2.4344444444444444,
+                    "episodes":  900,
+                    "success":  0.21111111111111111,
+                    "compute_ratio":  0.96681491667306585
+                },
+    "held_out":  {
+                     "sample_seeds":  [
+                                          0,
+                                          2,
+                                          3
+                                      ],
+                     "status":  "pending",
+                     "scenes":  100,
+                     "use_instructor_supplied_command_and_goals":  true
+                 }
+}

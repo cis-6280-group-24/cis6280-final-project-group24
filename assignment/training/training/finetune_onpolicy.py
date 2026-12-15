@@ -28,7 +28,10 @@ from assignment.training.training.jepa import amp_dtype, autocast, load_model, s
 KEYS = ('seed', 'step', 'goal', 'past', 'chunks', 'ctx', 'tgt')
 
 
-def load_shards(root, split):
+def load_shards(root, split, mapped=False):
+    if mapped:
+        from assignment.training.training.mapped_shards import load_mapped_shards
+        return load_mapped_shards(root, split)
     files = sorted(glob.glob(str(Path(root) / f'{split}-r*.npz')))
     parts, loaded = {}, []
     for f in files:
@@ -48,6 +51,7 @@ def rollout(model, ctx, acts, steps, grad=False):
     """Autoregressive rollout, differentiable when grad=True. ctx (B,C,D), acts (B,C+steps-1,A)."""
     c = model.cfg.context
     dtype = amp_dtype(training=grad)
+    levels = model.rollout_levels(ctx.size(0), ctx.size(1), steps, ctx.device)  # None unless noise-conditioned
     with torch.set_grad_enabled(grad):
         with autocast(dtype):
             act_emb = model.action_encoder(acts)
@@ -55,8 +59,9 @@ def rollout(model, ctx, acts, steps, grad=False):
         for _ in range(steps):
             window = hist[:, -c:]
             first = hist.size(1) - window.size(1)
+            level = None if levels is None else levels[:, first:first + window.size(1)]
             with autocast(dtype):
-                pred = model.predict(window, act_emb[:, first:first + window.size(1)])[:, -1:]
+                pred = model.next_latent(window, act_emb[:, first:first + window.size(1)], level)
             preds.append(pred.float())
             hist = torch.cat([hist, preds[-1]], 1)
     return torch.cat(preds, 1)
@@ -64,7 +69,8 @@ def rollout(model, ctx, acts, steps, grad=False):
 
 def freeze_for_training(model):
     for name, param in model.named_parameters():
-        param.requires_grad_(name.startswith(('predictor.', 'pred_proj.', 'action_encoder.')))
+        param.requires_grad_(name.startswith(('predictor.', 'pred_proj.', 'action_encoder.', 'noise_embed.',
+                                              'target_in.', 'target_embed.')))
     model.eval()
     model.predictor.train()
     model.action_encoder.train()
@@ -73,12 +79,17 @@ def freeze_for_training(model):
             module.train()
 
 
-def goal_latents(model, goals, seeds, device):
+def goal_latents(model, goals, seeds, device, mapped=False):
     out = {}
     dtype = amp_dtype()
     with np.load(goals) as f:
         row = {s: i for i, s in enumerate(f['seeds'].tolist())}
-        sub_frames, sub_count = f['sub_frames'], f['sub_count']
+        if mapped:
+            from assignment.training.training.mapped_shards import mapped_member
+            sub_frames = mapped_member(goals, 'sub_frames')
+        else:
+            sub_frames = f['sub_frames']
+        sub_count = f['sub_count']
         for s in sorted(set(int(x) for x in seeds)):
             i = row[s]
             frames = torch.from_numpy(sub_frames[i, :sub_count[i]]).to(device)[:, None]
@@ -88,10 +99,11 @@ def goal_latents(model, goals, seeds, device):
 
 
 @torch.no_grad()
-def evaluate(model, val, goal, true, device, chunk=256):
+def val_rollouts(model, val, device, chunk=256):
+    """Yield (state slice, predicted latents (n, K, H, D), true latents (n, K, H, D)) for every val
+    state and candidate, rolled out open loop from the real context."""
     model.eval()
     s, k = val['chunks'].shape[:2]
-    finals, err = [], []
     for i in range(0, s, chunk):
         sl = slice(i, min(i + chunk, s))
         n = sl.stop - sl.start
@@ -99,37 +111,84 @@ def evaluate(model, val, goal, true, device, chunk=256):
         ctx, past, chunks, tgt = get('ctx'), get('past'), get('chunks'), get('tgt')
         acts = torch.cat([past[:, None].expand(-1, k, -1, -1), chunks], 2).flatten(0, 1)
         pred = rollout(model, ctx[:, None].expand(-1, k, -1, -1).flatten(0, 1), acts, chunks.size(2))
-        pred = pred.view(n, k, *pred.shape[1:])
+        yield sl, pred.view(n, k, *pred.shape[1:]), tgt
+
+
+@torch.no_grad()
+def evaluate(model, val, goal, true, device, chunk=256):
+    finals, err = [], []
+    for _, pred, tgt in val_rollouts(model, val, device, chunk):
         finals.append(pred[:, :, -1])
         err.append((pred - tgt).square().mean(-1).flatten(0, 1))
     final, err = torch.cat(finals), torch.cat(err)
-    pick = (final - goal[:, None]).square().sum(-1).argmin(1)
+    per_step = err.mean(0)
+    out = dict(h1=float(per_step[0]), h4=float(per_step[min(3, len(per_step) - 1)]), h16=float(per_step[-1]))
+    out.update(ranking_metrics((final - goal[:, None]).square().sum(-1), true))
+    out.update(per_step=[round(float(e), 6) for e in per_step], final=float(per_step[-1]),
+               mean=float(per_step.mean()))
+    return out
+
+
+def ranking_metrics(pred_cost, true):
+    """Candidate-ranking metrics for (S, K) predicted and true costs (lower is better).
+
+    agree:    top-1 accuracy, the predicted best candidate is the truly best one
+    regret:   true cost of the predicted pick minus the best true cost, in units of the
+              state's true-cost std (0 = perfect pick)
+    pairwise: fraction of candidate pairs with distinct true costs that the predicted costs order
+              correctly (0.5 = chance, 1 = identical ranking)"""
+    pick = pred_cost.argmin(1)
     agree = float((pick == true.argmin(1)).float().mean())
     regret = float(((true.gather(1, pick[:, None])[:, 0] - true.min(1).values) / (true.std(1) + 1e-8)).mean())
-    return dict(h1=float(err[:, 0].mean()), h4=float(err[:, 3].mean()), h16=float(err[:, -1].mean()),
-                agree=round(agree, 4), regret=round(regret, 4))
+    dt = true[:, :, None] - true[:, None]
+    dp = pred_cost[:, :, None] - pred_cost[:, None]
+    upper = torch.ones_like(dt[0], dtype=torch.bool).triu(1)
+    valid = (dt != 0) & upper
+    pairwise = float(((dt * dp > 0) & valid).sum() / valid.sum().clamp(min=1))
+    return dict(agree=round(agree, 4), regret=round(regret, 4), pairwise=round(pairwise, 4))
 
 
 class Train:
-    def __init__(self, root, device):
-        self.root, self.device, self.files, self.n = root, device, None, 0
+    """Train shards plus a sampler. `device` is the compute device: random indices are always drawn
+    there with the caller's generator, so the batch sequence for a seed is identical whatever
+    `store` is. `store` holds the shards: the compute device (default), or 'cpu' for pinned host
+    memory with only the gathered batch copied to the GPU (for GPUs too small to hold the data).
+    'mmap' uses local disk mappings instead of eager/pinned full-dataset host storage."""
+
+    def __init__(self, root, device, store=None):
+        self.device = torch.device(device)
+        self.mapped = store == 'mmap'
+        self.store = torch.device('cpu' if self.mapped else store) if store is not None else self.device
+        self.root, self.files, self.n = root, None, 0
         self.reload()
 
     def reload(self):
-        data, files = load_shards(self.root, 'train')
+        data, files = load_shards(self.root, 'train', mapped=self.mapped)
         if files == self.files or not data:
             return False
-        self.files = files
-        self.ctx, self.past, self.chunks, self.tgt = (torch.from_numpy(data[k]).to(self.device)
+        self.files, self.seeds = files, data['seed']
+        pin = not self.mapped and self.store.type == 'cpu' and self.device.type == 'cuda'
+        put = (lambda t: t.pin_memory()) if pin else (lambda t: t.to(self.store))
+        self.ctx, self.past, self.chunks, self.tgt = (put(torch.from_numpy(data[k]))
                                                       for k in ('ctx', 'past', 'chunks', 'tgt'))
         self.n, self.k = self.chunks.shape[:2]
         return True
 
+    def gather(self, t, *idx):
+        """t[idx] on the compute device; indices are moved to the store first if it differs."""
+        if self.store == self.device:
+            return t[idx]
+        out = t[tuple(i.to(self.store) for i in idx)]
+        if self.device.type == 'cuda':
+            out = out.pin_memory()
+        return out.to(self.device, non_blocking=True)
+
     def sample(self, batch, gen):
         s = torch.randint(self.n, (batch,), device=self.device, generator=gen)
         c = torch.randint(self.k, (batch,), device=self.device, generator=gen)
-        acts = torch.cat([self.past[s], self.chunks[s, c]], 1).float()
-        return self.ctx[s].float(), acts, self.tgt[s, c].float()
+        acts = torch.cat([self.gather(self.past, s), self.gather(self.chunks, s, c)], 1).float()
+        return self.gather(self.ctx, s).float(), acts, self.gather(self.tgt, s, c).float()
+
 
 
 def main():
