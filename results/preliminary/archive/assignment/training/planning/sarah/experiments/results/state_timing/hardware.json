@@ -1,5 +1,0 @@
-{
-  "gpu": "NVIDIA GeForce RTX 5090",
-  "torch": "2.14.0+cu130",
-  "cuda": "13.0"
-}

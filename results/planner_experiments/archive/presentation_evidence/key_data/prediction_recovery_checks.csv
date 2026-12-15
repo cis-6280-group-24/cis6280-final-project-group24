@@ -1,9 +1,0 @@
-state,terminal_max_abs_error,baseline_index
-s100035-r0-t00250,0.0,11
-s100035-r2-t01110,0.0,11
-s100038-r0-t00645,0.0,3
-s100057-r0-t00255,0.0,8
-s100035-r0-t00610-timing,0.0,12
-s100035-r2-t01100-timing,0.0,9
-s100038-r0-t00630-timing,0.0,5
-s100038-r2-t00680-timing,0.0,5

@@ -1,1 +1,0 @@
-["/home/sarah/projects/cis6280-final-project/.venv/bin/python", "-m", "unittest", "assignment.training.planning.sarah.experiments.tests", "assignment.training.planning.sarah.experiments.test_extended", "assignment.training.planning.sarah.experiments.test_state_timing", "-v"]

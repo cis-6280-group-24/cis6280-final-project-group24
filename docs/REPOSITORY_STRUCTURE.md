@@ -39,7 +39,7 @@ cube_pick/  assets/            simulator and task code; hand meshes (fetched, no
 - External artifacts (checkpoints, goals, meshes): [ARTIFACTS](ARTIFACTS.md).
 
 ## What happened to files
-From `results/analysis/inventory_summary.json` (1,433 source files inventoried): 812 copied into `results/*/archive/`, 178 indexed as identical content already present,
+From `results/analysis/inventory_summary.json` (1,433 source files inventoried): 812 copied into `results/*/archive/` (these 848 archived files now live in the release asset `results_archive.tar.gz`, not in Git), 178 indexed as identical content already present,
 92 copied or indexed as Git objects, 351 left external (too large or raw data; referenced by path and hash). No files were moved and none deleted; original locations are unchanged.
 
 ## Branch integration (complete)

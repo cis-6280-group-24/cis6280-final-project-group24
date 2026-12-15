@@ -49,6 +49,8 @@ Conclusions here rest on the within-machine comparisons above.
 ![Official comparison](results/figures/official_comparison.png)
 
 ## All experiments
+(Raw per-scene results and logs are a release asset, `results_archive.tar.gz`; see [`results/README.md`](results/README.md#archived-raw-data).)
+
 137 experiments are indexed in [`results/experiment_manifest.csv`](results/experiment_manifest.csv) and described in [`results/README.md`](results/README.md): official runs, preliminary and
 development evaluations, negative results (action-space MPPI, 32 candidates, several world-model strategies), diagnostics, and one blocked investigation (contact-aware fine-tuning:
 no contact supervision exists in the 628 on-policy shards, so nothing was implemented or trained).

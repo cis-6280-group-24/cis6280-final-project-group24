@@ -1,7 +1,0 @@
-method,reference,delta,lo,hi,wins,ties,losses,episodes,scenes,bootstrap
-selected_policy,official_planner_A,1.1233333333333333,0.9566666666666667,1.29,200,59,41,300,300,paired scene-cluster percentile
-selected_policy,s4a_policy_B,0.0,0.0,0.0,0,300,0,300,300,paired scene-cluster percentile
-official_planner_A,selected_policy,-1.1233333333333333,-1.29,-0.9566666666666667,41,59,200,300,300,paired scene-cluster percentile
-official_planner_A,s4a_policy_B,-1.1233333333333333,-1.29,-0.9566666666666667,41,59,200,300,300,paired scene-cluster percentile
-s4a_policy_B,selected_policy,0.0,0.0,0.0,0,300,0,300,300,paired scene-cluster percentile
-s4a_policy_B,official_planner_A,1.1233333333333333,0.9566666666666667,1.29,200,59,41,300,300,paired scene-cluster percentile

@@ -27,6 +27,13 @@ gh release download s4a-policy-step10000 --repo cis-6280-group-24/cis6280-final-
 echo "97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338  assignment/training/shared_data/step-010000.pt" | sha256sum --check
 ```
 
+Optional: the raw result archive (`results_archive.tar.gz`, same release) restores `results/*/archive/` and `results/preliminary/history/`:
+```bash
+gh release download s4a-policy-step10000 --repo cis-6280-group-24/cis6280-final-project-group24 --pattern results_archive.tar.gz
+echo "ae190f9a82c805f8f86a814f1f7f7bd9baca7a899ad5fff9670fa48a03aad2d4  results_archive.tar.gz" | sha256sum --check
+tar -xzf results_archive.tar.gz        # restores results/*/archive/ and results/preliminary/history/
+```
+
 ## 3. Tests (lightweight)
 ```bash
 python -m unittest discover -s tests -v    # 206 tests, ~1 min, needs the hand assets from step 1

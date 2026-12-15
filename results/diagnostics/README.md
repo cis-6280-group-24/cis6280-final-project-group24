@@ -2,7 +2,7 @@
 
 Small studies asking whether the world model is a useful planning signal. They are development evidence,
 not official results. Rows EXP-0105 to EXP-0111 and EXP-0131 in [`../experiment_manifest.csv`](../experiment_manifest.csv).
-Raw outputs are archived under [`../preliminary/`](../preliminary/) (per-branch records in `preliminary/history/`) and
+Raw outputs are archived under `../preliminary/` (`results/preliminary`, in `results_archive.tar.gz`) (per-branch records in `preliminary/history/`) and
 [`../planner_experiments/archive/presentation_evidence/`](../planner_experiments/archive/presentation_evidence/) (figures and key CSVs,
 including [`PRESENTATION_EVIDENCE.md`](../planner_experiments/archive/presentation_evidence/PRESENTATION_EVIDENCE.md)).
 

@@ -1,6 +1,0 @@
-cohort,method,scenes,policy_seeds,episodes,mean_peak,ge1,ge2,ge3,ge4,grasp,planning_s_per_episode
-held-out,baseline16,16,"0,2,3",48,1.417,0.875,0.396,0.125,0.021,0.979,207
-held-out,action_mppi,16,"0,2,3",48,0.938,0.729,0.188,0.021,0,0.938,356
-seed0-control,baseline16,16,0,16,1.062,,,,,,
-seed0-control,baseline32,16,0,16,1.625,,,,,,
-seed0-control,action_mppi,16,0,16,0.875,,,,,,

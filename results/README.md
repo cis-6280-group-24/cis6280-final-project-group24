@@ -70,6 +70,16 @@ Figures: [`figures/official_comparison.png`](figures/official_comparison.png),
 8. **Blocked:** contact-aware fine-tuning. All 628 on-policy shards lack contact supervision and saved simulator states, so no
    contact-aware predictor was implemented, trained or evaluated. Future work only (EXP-0131).
 
+## Archived raw data
+The bulk raw evidence (848 files, 10.2 MB compressed: per-scene JSONs, training logs, screens, branch histories) is **not in Git**; it is the asset `results_archive.tar.gz` of the private
+[release `s4a-policy-step10000`](https://github.com/cis-6280-group-24/cis6280-final-project-group24/releases/tag/s4a-policy-step10000) (SHA256 `ae190f9a82c805f8f86a814f1f7f7bd9baca7a899ad5fff9670fa48a03aad2d4`). Paths in the manifest and inventory that start with `results/*/archive/` or `results/preliminary/` refer to locations inside that tarball.
+Kept in Git for browsing: the presentation-evidence document and the planner-screen `comparison.md` files. Extract with:
+```bash
+gh release download s4a-policy-step10000 --repo cis-6280-group-24/cis6280-final-project-group24 --pattern results_archive.tar.gz
+echo "ae190f9a82c805f8f86a814f1f7f7bd9baca7a899ad5fff9670fa48a03aad2d4  results_archive.tar.gz" | sha256sum --check
+tar -xzf results_archive.tar.gz        # restores results/*/archive/ and results/preliminary/history/
+```
+
 ## Layout
 
 | Path | Contents |
@@ -77,12 +87,12 @@ Figures: [`figures/official_comparison.png`](figures/official_comparison.png),
 | `experiment_manifest.csv` | One row per experiment (start here) |
 | `artifact_inventory.csv` | 1,433 files: where each original lives, its archive copy, hash, disposition |
 | `final/sequential_released/` | Selected configuration summary |
-| `baselines/` | Reference planner A and S4a policy-only summaries; archived source runs |
+| `baselines/` | Reference planner A and S4a policy-only summaries |
 | `policy_experiments/` | PR #7 report (teammate-reported) and index |
-| `planner_experiments/` | Planner screens, MPPI/budget comparisons, archived presentation evidence |
-| `world_model_experiments/` | Strategy comparisons, official teacher summary, archived training logs and screens |
+| `planner_experiments/` | Planner screens and comparisons; presentation-evidence document |
+| `world_model_experiments/` | Strategy comparisons, official teacher summary |
 | `diagnostics/` | Index of prediction/oracle/extended-task diagnostics (files live under `preliminary/`) |
-| `preliminary/` | Archived development evaluations and per-branch historical records |
+| (archive only) `preliminary/` | Development evaluations and per-branch records, inside `results_archive.tar.gz` |
 | `analysis/` | Derived CSVs, figure script, branch and checkpoint tables |
 | `figures/` | Consolidated figures (official and preliminary clearly labelled in titles) |
 | `verification/` | Hash checks, artifact-access checks, integrated test logs |

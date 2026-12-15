@@ -695,189 +695,189 @@ All new charts are offline summaries; original-source charts and frames retain s
 
 ### Figure 1: pilot-prediction-by-height.png
 
-![Per-state boxplots, not a causal height effect; tall groups have only4 and1 states](figures/pilot-prediction-by-height.png)
+!Per-state boxplots, not a causal height effect; tall groups have only4 and1 states (`results/planner_experiments/archive/presentation_evidence/figures/pilot-prediction-by-height.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/pilot/plots/h16-prediction-by-height.png`. Study: E02 pretrained diagnostics. Sample: 25 per-state means; group sizes10,10,4,1. Axes/units: x=initial connected count0?3; y=terminal latent MSE; boxplots across states. Interpretation: Per-state boxplots, not a causal height effect; tall groups have only4 and1 states.
 
 
 ### Figure 2: pilot-prediction-by-horizon.png
 
-![Error varies across prediction time and sampled stack height; not all curves increase monotonically](figures/pilot-prediction-by-horizon.png)
+!Error varies across prediction time and sampled stack height; not all curves increase monotonically (`results/planner_experiments/archive/presentation_evidence/figures/pilot-prediction-by-horizon.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/pilot/plots/h16-prediction-by-horizon.png`. Study: E02 pretrained diagnostics. Sample: 25 states,5 scenes,policy seeds0/2; scene-weighted curves by height. Axes/units: x=future block1?16 (0.5s each); y=scene-weighted latent MSE. Interpretation: Error varies across prediction time and sampled stack height; not all curves increase monotonically.
 
 
 ### Figure 3: pilot-candidate-ranking.png
 
-![Representative rank scatter, not all400 candidates; high correlation does not prove task usefulness](figures/pilot-candidate-ranking.png)
+!Representative rank scatter, not all400 candidates; high correlation does not prove task usefulness (`results/planner_experiments/archive/presentation_evidence/figures/pilot-candidate-ranking.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/pilot/plots/h16-candidate-ranking.png`. Study: E02 pretrained diagnostics. Sample: 4 representative states,16 candidates each; selected from25 states by median finalMSE within height. Axes/units: x=predicted rank0?15; y=actual8s goal-distance rank0?15; diagonal=agreement. Interpretation: Representative rank scatter, not all400 candidates; high correlation does not prove task usefulness.
 
 
 ### Figure 4: pilot-oracle-agreement.png
 
-![Task agreement is inflated by24/25 all-tied candidate sets](figures/pilot-oracle-agreement.png)
+!Task agreement is inflated by24/25 all-tied candidate sets (`results/planner_experiments/archive/presentation_evidence/figures/pilot-oracle-agreement.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/pilot/plots/h16-oracle-agreement.png`. Study: E02 pretrained diagnostics. Sample: 25 states,5 scenes; equal scene weighting within height. Axes/units: x=initial count; y=tie-aware oracle agreement fraction0?1. Interpretation: Task agreement is inflated by24/25 all-tied candidate sets.
 
 
 ### Figure 5: pilot-oracle-regret.png
 
-![Zero task regret reflects coarse tied outcomes; one-scene height3 has no uncertainty interval](figures/pilot-oracle-regret.png)
+!Zero task regret reflects coarse tied outcomes; one-scene height3 has no uncertainty interval (`results/planner_experiments/archive/presentation_evidence/figures/pilot-oracle-regret.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/pilot/plots/h16-oracle-regret.png`. Study: E02 pretrained diagnostics. Sample: 25 states,5 scenes; scene-weighted means and1000-bootstrap95% intervals where available. Axes/units: x=initial count; y=goal regret(squared latent L2) or task regret(boxes). Interpretation: Zero task regret reflects coarse tied outcomes; one-scene height3 has no uncertainty interval.
 
 
 ### Figure 6: pilot-candidate-quality.png
 
-![No8s candidate improvement in the earliest-state pilot; not general policy incapacity](figures/pilot-candidate-quality.png)
+!No8s candidate improvement in the earliest-state pilot; not general policy incapacity (`results/planner_experiments/archive/presentation_evidence/figures/pilot-candidate-quality.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/pilot/plots/h16-candidate-quality.png`. Study: E02 pretrained diagnostics. Sample: 25 states x16 candidates;per-state improvement fractions. Axes/units: x=initial count; y=fraction ending above initial count. Interpretation: No8s candidate improvement in the earliest-state pilot; not general policy incapacity.
 
 
 ### Figure 7: early-vs-release-informativeness.png
 
-![State timing and window length both affect discrimination](figures/early-vs-release-informativeness.png)
+!State timing and window length both affect discrimination (`results/planner_experiments/archive/presentation_evidence/figures/early-vs-release-informativeness.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/state_timing/plots/cohort-informativeness.png`. Study: E03/E04. Sample: 4 states and 64 candidates per cohort. Axes/units: evaluation seconds; fraction informative. Interpretation: State timing and window length both affect discrimination.
 
 
 ### Figure 8: release-state-outcomes-regret.png
 
-![Selected candidate develops regret at 24 seconds](figures/release-state-outcomes-regret.png)
+!Selected candidate develops regret at 24 seconds (`results/planner_experiments/archive/presentation_evidence/figures/release-state-outcomes-regret.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/state_timing/evaluation/plots/state-outcomes-and-regret.png`. Study: E04. Sample: 4 states x 16 candidates, reused at 3 windows. Axes/units: seconds; connected count / regret in boxes. Interpretation: Selected candidate develops regret at 24 seconds.
 
 
 ### Figure 9: trajectory-alpha-regret.png
 
-![Changed selection does not improve task outcomes](figures/trajectory-alpha-regret.png)
+!Changed selection does not improve task outcomes (`results/planner_experiments/archive/presentation_evidence/figures/trajectory-alpha-regret.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/trajectory_scoring/regret-by-alpha.png`. Study: E05. Sample: 8 states x 16 candidates, 5 alpha values. Axes/units: alpha; mean task regret in boxes. Interpretation: Changed selection does not improve task outcomes.
 
 
 ### Figure 10: candidate5-latent-error-goal-trajectories.png
 
-![Candidate 5 is actual eight-second goal oracle despite later count loss](figures/candidate5-latent-error-goal-trajectories.png)
+!Candidate 5 is actual eight-second goal oracle despite later count loss (`results/planner_experiments/archive/presentation_evidence/figures/candidate5-latent-error-goal-trajectories.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/failure_timeline/latent-goal-trajectories.png`. Study: E06. Sample: 16 candidates, 16 latent timesteps. Axes/units: seconds 0.5?8; latent MSE and squared-L2 goal distance. Interpretation: Candidate 5 is actual eight-second goal oracle despite later count loss.
 
 
 ### Figure 11: candidate5-retention-action-timeline.png
 
-![Count loss is not by itself evidence of falling](figures/candidate5-retention-action-timeline.png)
+!Count loss is not by itself evidence of falling (`results/planner_experiments/archive/presentation_evidence/figures/candidate5-retention-action-timeline.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/failure_timeline/failure-timeline.png`. Study: E06. Sample: 16 candidates; one saved state. Axes/units: seconds 0?24; boxes, counted height m, normalized command RMS. Interpretation: Count loss is not by itself evidence of falling.
 
 
 ### Figure 12: paired-continuation-contact-motion.png
 
-![Policy count loss is hand-contact exclusion, not a fall](figures/paired-continuation-contact-motion.png)
+!Policy count loss is hand-contact exclusion, not a fall (`results/planner_experiments/archive/presentation_evidence/figures/paired-continuation-contact-motion.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/paired_continuation/paired-outcomes.png`. Study: E07. Sample: one state, one candidate, two continuation arms. Axes/units: seconds; count, hand contacts, upper center z m. Interpretation: Policy count loss is hand-contact exclusion, not a fall.
 
 
 ### Figure 13: candidate5-vs14-count-height.png
 
-![Candidate 13 is a retaining example; both 5 and 14 lose counted members. Dashed line starts policy-only continuation.](figures/candidate5-vs14-count-height.png)
+!Candidate 13 is a retaining example; both 5 and 14 lose counted members. Dashed line starts policy-only continuation. (`results/planner_experiments/archive/presentation_evidence/figures/candidate5-vs14-count-height.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/results/state_timing/evaluation/traces/s100038-r0-t00630-timing.npz`. Study: E06. Sample: one state; 3 of 16 candidates. Axes/units: seconds; connected count; counted height m. Interpretation: Candidate 13 is a retaining example; both 5 and 14 lose counted members. Dashed line starts policy-only continuation..
 
 
 ### Figure 14: sequential-peak-boxes-by-scene.png
 
-![One gain, three losses, one tie; not a significance claim](figures/sequential-peak-boxes-by-scene.png)
+!One gain, three losses, one tie; not a significance claim (`results/planner_experiments/archive/presentation_evidence/figures/sequential-peak-boxes-by-scene.png`, in `results_archive.tar.gz`)
 
 Source: `results/sequential_subgoals_v1/paired.csv`. Study: E11. Sample: 5 paired episodes, 5 scenes, seed 0. Axes/units: scene ID; peak boxes. Interpretation: One gain, three losses, one tie; not a significance claim.
 
 
 ### Figure 15: mppi-and-candidate-budget-comparisons.png
 
-![Report-only aggregates; do not compare across different seed cohorts](figures/mppi-and-candidate-budget-comparisons.png)
+!Report-only aggregates; do not compare across different seed cohorts (`results/planner_experiments/archive/presentation_evidence/figures/mppi-and-candidate-budget-comparisons.png`, in `results_archive.tar.gz`)
 
 Source: `origin/jilu/planner-tuning:docs/experiments/mppi_report.md`. Study: E09/E10. Sample: 48 paired episodes left; 16 paired episodes right. Axes/units: method; mean peak boxes. Interpretation: Report-only aggregates; do not compare across different seed cohorts.
 
 
 ### Figure 16: saved-state-release-context.png
 
-![Images illustrate state timing, not continuation or candidate14 physical causation](figures/saved-state-release-context.png)
+!Images illustrate state timing, not continuation or candidate14 physical causation (`results/planner_experiments/archive/presentation_evidence/figures/saved-state-release-context.png`, in `results_archive.tar.gz`)
 
 Source: `state_timing/collected/states/s100038-r0-t00630-timing.npz; pilot/states/s100038-r0-t00645.npz`. Study: E04/E06. Sample: one scene/seed, two original observations. Axes/units: front/side RGB images; control step. Interpretation: Images illustrate state timing, not continuation or candidate14 physical causation.
 
 
 ### Figure 17: notebook-scripted-goal-frames.png
 
-![Scripted goal frames, NOT observed planner success frames](figures/notebook-scripted-goal-frames.png)
+!Scripted goal frames, NOT observed planner success frames (`results/planner_experiments/archive/presentation_evidence/figures/notebook-scripted-goal-frames.png`, in `results_archive.tar.gz`)
 
 Source: `origin/jilu/planner-tuning:assignment/planning/colab.ipynb`. Study: E01. Sample: one scene 100038, eight displayed scripted goals. Axes/units: reference images; labeled control steps. Interpretation: Scripted goal frames, NOT observed planner success frames.
 
 
 ### Figure 18: notebook-policy-only-rollout-frames.png
 
-![Observed notebook rollout; planner video bottom half is target, not a second observed rollout](figures/notebook-policy-only-rollout-frames.png)
+!Observed notebook rollout; planner video bottom half is target, not a second observed rollout (`results/planner_experiments/archive/presentation_evidence/figures/notebook-policy-only-rollout-frames.png`, in `results_archive.tar.gz`)
 
 Source: `origin/jilu/planner-tuning:assignment/planning/colab.ipynb embedded video`. Study: E01. Sample: one scene 100038, one seed; three frames. Axes/units: video frame index; RGB. Interpretation: Observed notebook rollout; planner video bottom half is target, not a second observed rollout.
 
 
 ### Figure 19: notebook-baseline-planner-rollout-frames.png
 
-![Observed notebook rollout; planner video bottom half is target, not a second observed rollout](figures/notebook-baseline-planner-rollout-frames.png)
+!Observed notebook rollout; planner video bottom half is target, not a second observed rollout (`results/planner_experiments/archive/presentation_evidence/figures/notebook-baseline-planner-rollout-frames.png`, in `results_archive.tar.gz`)
 
 Source: `origin/jilu/planner-tuning:assignment/planning/colab.ipynb embedded video`. Study: E01. Sample: one scene 100038, one seed; three frames. Axes/units: video frame index; RGB. Interpretation: Observed notebook rollout; planner video bottom half is target, not a second observed rollout.
 
 
 ### Figure 20: objective-baseline-score.png
 
-![Proposed soft scores are untested; filename identifies them](figures/objective-baseline-score.png)
+!Proposed soft scores are untested; filename identifies them (`results/planner_experiments/archive/presentation_evidence/figures/objective-baseline-score.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/docs/equations/baseline-score.png`. Study: E11 / proposals. Sample: mathematical definition, no samples. Axes/units: symbolic, no axes. Interpretation: Proposed soft scores are untested; filename identifies them.
 
 
 ### Figure 21: objective-sequential-progress.png
 
-![Proposed soft scores are untested; filename identifies them](figures/objective-sequential-progress.png)
+!Proposed soft scores are untested; filename identifies them (`results/planner_experiments/archive/presentation_evidence/figures/objective-sequential-progress.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/docs/equations/sequential-progress.png`. Study: E11 / proposals. Sample: mathematical definition, no samples. Axes/units: symbolic, no axes. Interpretation: Proposed soft scores are untested; filename identifies them.
 
 
 ### Figure 22: objective-sequential-ranking.png
 
-![Proposed soft scores are untested; filename identifies them](figures/objective-sequential-ranking.png)
+!Proposed soft scores are untested; filename identifies them (`results/planner_experiments/archive/presentation_evidence/figures/objective-sequential-ranking.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/docs/equations/sequential-ranking.png`. Study: E11 / proposals. Sample: mathematical definition, no samples. Axes/units: symbolic, no axes. Interpretation: Proposed soft scores are untested; filename identifies them.
 
 
 ### Figure 23: objective-proposed-normalized-score.png
 
-![Proposed soft scores are untested; filename identifies them](figures/objective-proposed-normalized-score.png)
+!Proposed soft scores are untested; filename identifies them (`results/planner_experiments/archive/presentation_evidence/figures/objective-proposed-normalized-score.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/docs/equations/proposed-normalized-score.png`. Study: E11 / proposals. Sample: mathematical definition, no samples. Axes/units: symbolic, no axes. Interpretation: Proposed soft scores are untested; filename identifies them.
 
 
 ### Figure 24: objective-goal-distances.png
 
-![Proposed soft scores are untested; filename identifies them](figures/objective-goal-distances.png)
+!Proposed soft scores are untested; filename identifies them (`results/planner_experiments/archive/presentation_evidence/figures/objective-goal-distances.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/docs/equations/goal-distances.png`. Study: E11 / proposals. Sample: mathematical definition, no samples. Axes/units: symbolic, no axes. Interpretation: Proposed soft scores are untested; filename identifies them.
 
 
 ### Figure 25: objective-observed-goal-progression.png
 
-![Proposed soft scores are untested; filename identifies them](figures/objective-observed-goal-progression.png)
+!Proposed soft scores are untested; filename identifies them (`results/planner_experiments/archive/presentation_evidence/figures/objective-observed-goal-progression.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/docs/equations/observed-goal-progression.png`. Study: E11 / proposals. Sample: mathematical definition, no samples. Axes/units: symbolic, no axes. Interpretation: Proposed soft scores are untested; filename identifies them.
 
 
 ### Figure 26: objective-proposed-soft-score.png
 
-![Proposed soft scores are untested; filename identifies them](figures/objective-proposed-soft-score.png)
+!Proposed soft scores are untested; filename identifies them (`results/planner_experiments/archive/presentation_evidence/figures/objective-proposed-soft-score.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/docs/equations/proposed-soft-score.png`. Study: E11 / proposals. Sample: mathematical definition, no samples. Axes/units: symbolic, no axes. Interpretation: Proposed soft scores are untested; filename identifies them.
 
 
 ### Figure 27: objective-predicted-arrival.png
 
-![Proposed soft scores are untested; filename identifies them](figures/objective-predicted-arrival.png)
+!Proposed soft scores are untested; filename identifies them (`results/planner_experiments/archive/presentation_evidence/figures/objective-predicted-arrival.png`, in `results_archive.tar.gz`)
 
 Source: `assignment/training/planning/sarah/experiments/docs/equations/predicted-arrival.png`. Study: E11 / proposals. Sample: mathematical definition, no samples. Axes/units: symbolic, no axes. Interpretation: Proposed soft scores are untested; filename identifies them.
 
