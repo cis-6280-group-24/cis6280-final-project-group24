@@ -27,6 +27,13 @@ import time
 import traceback
 
 
+def policy_context(history, context):
+    """(context, D) policy input from the latest normalized latents, left-padded with the oldest
+    one at episode start; the same rule as planning.agent.LatentPolicyAgent.step."""
+    import torch
+    return torch.stack([history[0]] * (context - len(history)) + history)
+
+
 def worker(rank, args, gpu, seeds, split):
     os.environ['MUJOCO_GL'] = 'egl'
     os.environ['PYOPENGL_PLATFORM'] = 'egl'
@@ -45,6 +52,8 @@ def worker(rank, args, gpu, seeds, split):
         policy, info = load_policy(args.policy, 'cuda')
         encoder = load_model(args.world_model or info['encoder'], 'cuda')[0].eval()
         context = encoder.cfg.context
+        pctx = policy.cfg.context  # 1 for the released policy, 3 for the three-frame policy
+        sample_kw = {} if args.noise_scale == 1 else dict(noise_scale=args.noise_scale)
         z_mean = torch.tensor(info['z_mean'], device='cuda')
         z_std = torch.tensor(info['z_std'], device='cuda')
         a_mean = np.asarray(info['action_mean'], np.float32)
@@ -104,7 +113,7 @@ def worker(rank, args, gpu, seeds, split):
             env.reset(('init', seed))
             env.env.resolution = 128
             sim = env.env
-            frames, executed = [], []
+            frames, executed, phist = [], [], []
             gi, gz, gap = 0, None, None
             if goals is not None:
                 gframes, ginit = goals[seed]
@@ -118,8 +127,9 @@ def worker(rank, args, gpu, seeds, split):
                     if gz is not None:
                         while gi < len(gz) - 1 and (z - gz[gi]).square().sum() < args.tau * gap[gi]:
                             gi += 1
-                    zp = (z - z_mean) / z_std
-                    blocks = policy.sample(zp[None, None].expand(k, -1, -1), 16, 10, 0, gen).float()
+                    phist = (phist + [(z - z_mean) / z_std])[-pctx:]
+                    zp = policy_context(phist, pctx)
+                    blocks = policy.sample(zp[None].expand(k, -1, -1), 16, 10, 0, gen, **sample_kw).float()
                     raw = np.clip(blocks.cpu().numpy() * a_std + a_mean, -1, 1).reshape(k, 16, STRIDE, -1)
                     if len(frames) == context and np.random.default_rng([seed, step]).random() < args.keep:
                         snap = save(sim)
@@ -174,6 +184,8 @@ def main():
     p.add_argument('--train-offset', type=int, default=0, help='Skip this many train scenes')
     p.add_argument('--val-scenes', type=int, default=300)
     p.add_argument('--candidates', type=int, default=16)
+    p.add_argument('--noise-scale', type=float, default=1.,
+                   help="Policy sampler's initial-noise scale (1 = standard; the three-frame policy runs used 0.5)")
     p.add_argument('--horizon', type=int, default=1795)
     p.add_argument('--keep', type=float, default=0.25, help='Fraction of block boundaries recorded')
     p.add_argument('--tau', type=float, default=0.25, help='Subgoal threshold for the val goal index')

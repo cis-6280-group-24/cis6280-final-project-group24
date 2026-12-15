@@ -1,0 +1,20 @@
+{
+  "origin": "launch",
+  "gpu_uuids": [
+    "GPU-625738cb-ec5e-0ba1-b34f-7465096f0a2a"
+  ],
+  "gpu_count": 1,
+  "workers": 10,
+  "record": "/home/sarah/projects/cis6280-final-project/runs/final_evaluation/s4a_policy/launches/20261211T063441Z/launch.json",
+  "sha256": {
+    "s4a_policy": "97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338",
+    "world_model": "26590118c9cb38e6af88248a3379c6622c89160d605d68e7d48f586527e821aa"
+  },
+  "recovery": "matching completed stdout summary and later completed_before receipt",
+  "evidence": {
+    "/home/sarah/projects/cis6280-final-project/runs/final_evaluation/s4a_policy/launches/20261211T063441Z/launch.json": "1d2ccda41c158e53c1924f8c99630408017550351555b6ce9ec0372ced7d066d",
+    "/home/sarah/projects/cis6280-final-project/runs/final_evaluation/s4a_policy/launches/20261211T063441Z/stdout.log": "7d9828d9a6f032a2ccf07f3563e8f0a437207f50d6df6723114da58566f7b900",
+    "/home/sarah/projects/cis6280-final-project/runs/final_evaluation/s4a_policy/launches/20261211T102111Z/launch.json": "7c94f8b59cf2736bddd1cc6814d2102b5fc851e566f58f86d7036093a8e3a58f"
+  },
+  "report_sha256": "f49ad59770c243b1c29cb1451b01f89e2f10d60b476330a2ac5ccf794afb071b"
+}

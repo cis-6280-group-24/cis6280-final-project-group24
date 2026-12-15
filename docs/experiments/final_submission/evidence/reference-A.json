@@ -1,0 +1,14 @@
+[
+  {
+    "path": "/home/sarah/projects/cis6280-final-project/runs/final_evaluation/official_planner/df-smwm-c1-sigma04.policy.goal.candidates16_execute1_generate16_tau0.25.val-t4.wm-smwm-c3-model.scripted-val300-every80.seed100000-n300-h1795.json",
+    "sha256": "42d7a32b17ba49012ba803a5f1c8a960636a48e8c565010ef13a9fbb318d072b"
+  },
+  {
+    "path": "/home/sarah/projects/cis6280-final-project/runs/final_evaluation/official_planner/df-smwm-c1-sigma04.policy.goal.candidates16_execute1_generate16_tau0.25.val-t4.wm-smwm-c3-model.scripted-val300-every80.seed100000-n300-h1795.sample2.json",
+    "sha256": "777b171a91aee1e3d142b709baf4a30ada488cb6dff54087100e7b61dd808e34"
+  },
+  {
+    "path": "/home/sarah/projects/cis6280-final-project/runs/final_evaluation/official_planner/df-smwm-c1-sigma04.policy.goal.candidates16_execute1_generate16_tau0.25.val-t4.wm-smwm-c3-model.scripted-val300-every80.seed100000-n300-h1795.sample3.json",
+    "sha256": "5e1655158c6388e7d2ddd557a11c5b7862b0edbb89f4139a6712c977585ea40c"
+  }
+]

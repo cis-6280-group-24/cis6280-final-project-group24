@@ -1,0 +1,58 @@
+{
+  "official_planner_A": {
+    "episodes": 900,
+    "scenes": 300,
+    "sample_seeds": [
+      0,
+      2,
+      3
+    ],
+    "mean_peak_boxes": 1.1477777777777778,
+    "success": 0.005555555555555556,
+    "mean_agent_s": 154.81855555555558,
+    "final_stable_stack": 0.9677777777777777,
+    "compute_ratio": 1.0
+  },
+  "s4a_policy_only": {
+    "episodes": 900,
+    "scenes": 300,
+    "sample_seeds": [
+      0,
+      2,
+      3
+    ],
+    "mean_peak_boxes": 2.2888888888888888,
+    "success": 0.1811111111111111,
+    "mean_agent_s": 29.41766666666667,
+    "final_stable_stack": 1.798888888888889,
+    "compute_ratio": 0.19001382980937542
+  },
+  "sequential_released": {
+    "episodes": 900,
+    "scenes": 300,
+    "sample_seeds": [
+      0,
+      2,
+      3
+    ],
+    "mean_peak_boxes": 2.4344444444444444,
+    "success": 0.2111111111111111,
+    "mean_agent_s": 149.6808888888889,
+    "final_stable_stack": 1.981111111111111,
+    "compute_ratio": 0.9668149166730658
+  },
+  "sequential_teacher": {
+    "episodes": 900,
+    "scenes": 300,
+    "sample_seeds": [
+      0,
+      2,
+      3
+    ],
+    "mean_peak_boxes": 2.387777777777778,
+    "success": 0.18222222222222223,
+    "mean_agent_s": 150.85777777777778,
+    "final_stable_stack": 1.8711111111111112,
+    "compute_ratio": 0.9744166468704942
+  }
+}

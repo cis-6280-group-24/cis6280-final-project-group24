@@ -1,0 +1,13 @@
+branch,commit,tracked_files,archived_records
+sarah/sequential-scoring,6cfa6bb1b220ef685152b3dd9ce4f1a773a55120,192,26
+sarah/world-model-diagnostics,b5ecbb58375e59f28cfb950776c8ae8368eabeca,116,3
+origin/sarah/world-model-diagnostics,037c15115c17bc224faa5c958f408b77ff73ebac,116,3
+sarah/extended-task-diagnostics,904a49b99120b5690fc698f599bbbec21a83adb9,170,15
+origin/jilu/planner-tuning,f9193854b7873232e0ce7c54ca7ced2b9395c67a,105,1
+origin/jilu/policy-training,f37177ea08120a21902b5ab94015d6c49b6dd9f5,108,1
+origin/jilu/policy-training-clean,9f3b2853e1d6965004dde35ac1195adfeba36b56,104,0
+sarah/candidate-budget-paired,a439c65751f130569dfe3e426ef7b562aad9b20b,115,5
+sarah/oracle-selector-gaps,904a49b99120b5690fc698f599bbbec21a83adb9,170,15
+sarah/noise-refinement,904a49b99120b5690fc698f599bbbec21a83adb9,170,15
+sarah/contact-aware-feasibility,55dfcf76f87f4b87e00f5160197fd6f75b1ae832,137,6
+sarah/episode-replay,d737f6b470a2416aeccb6f1465c7be3d2b1220d6,116,2

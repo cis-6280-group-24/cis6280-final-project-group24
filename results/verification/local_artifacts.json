@@ -1,0 +1,20 @@
+[
+  {
+    "path": "assignment/training/shared_data/step-010000.pt",
+    "bytes": 156962139,
+    "sha256": "97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338",
+    "verified": true
+  },
+  {
+    "path": "checkpoints/jepa/smwm-c3/model.pt",
+    "bytes": 73352395,
+    "sha256": "26590118c9cb38e6af88248a3379c6622c89160d605d68e7d48f586527e821aa",
+    "verified": true
+  },
+  {
+    "path": "dataset/goals/scripted-val300-every80/goals.npz",
+    "bytes": 102610256,
+    "sha256": "806baf20fe85e4e48a071e97625624ac704a4cb5c1b1a2a98f6384ab134fa965",
+    "verified": true
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "files": 1433,
+  "experiments": 137,
+  "categories": {
+    "planner closed-loop": 46,
+    "official validation": 4,
+    "world-model training": 30,
+    "world-model offline screening": 24,
+    "historical diagnostics/planning": 11,
+    "policy training": 6,
+    "policy evaluation": 5,
+    "policy ablation": 4,
+    "blocked research": 1,
+    "technical failure": 1,
+    "historical planner ablation": 5
+  },
+  "dispositions": {
+    "copied": 812,
+    "external": 351,
+    "indexed identical content": 178,
+    "copied or indexed Git object": 92
+  },
+  "parse_errors": [],
+  "scope": [
+    "/home/sarah/projects/cis6280-final-project/runs",
+    "/home/sarah/projects/cis6280-final-project/presentation_evidence",
+    "/home/sarah/projects/cis6280-final-project/assignment/training/planning/sarah",
+    "/home/sarah/projects/cis6280-final-project/.worktrees/wm-strategies/runs",
+    "/home/sarah/projects/cis6280-final-project/.worktrees/final-submission/runs"
+  ]
+}
