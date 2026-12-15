@@ -17,6 +17,8 @@ import time
 
 import numpy as np
 
+GOAL_KINDS = ('goal', 'sequential', 'elite', 'mppi', 'mppi_noise')
+
 _worker = {}
 _goals = {}
 
@@ -69,8 +71,14 @@ def make_agent(kind, checkpoint, world_model, config):
             kwargs.setdefault('world_model', world_model)
         if kind == 'df':
             _worker[key] = LatentPolicyAgent(checkpoint, 'cuda', **kwargs)
-        elif kind == 'goal':
-            _worker[key] = GoalPlanningAgent(checkpoint, 'cuda', **kwargs)
+        elif kind in GOAL_KINDS:
+            from assignment.training.planning.agent import MPPIPlanningAgent, NoiseMPPIAgent
+            from assignment.training.planning.sequential import SequentialSubgoalPlanningAgent
+            from assignment.training.planning.elite_noise import EliteNoiseRefinementAgent
+            cls = dict(goal=GoalPlanningAgent, sequential=SequentialSubgoalPlanningAgent,
+                       elite=EliteNoiseRefinementAgent, mppi=MPPIPlanningAgent,
+                       mppi_noise=NoiseMPPIAgent)[kind]
+            _worker[key] = cls(checkpoint, 'cuda', **kwargs)
         else:
             raise ValueError(kind)
     return _worker[key]
@@ -97,7 +105,7 @@ def run_episode(job):
     agent = make_agent(kind, checkpoint, world_model, config)
     episode_seed = seed + 1_000_000*sample_seed
     goal_frames = None
-    if kind == 'goal':
+    if kind in GOAL_KINDS:
         goal_frames, init_frame = scene_goal_frames(goals, seed)
         agent.reset(goal_frames, init_frame, episode_seed)
     else:
@@ -137,7 +145,7 @@ def run_episode(job):
         from assignment.training.data.recording import write_video
         Path(video).parent.mkdir(parents=True, exist_ok=True)
         write_video(Path(video), [f[None] for f in frames], STRIDE)
-    goal_info = dict(goal_index=agent.index, goals=len(goal_frames)) if kind == 'goal' else {}
+    goal_info = dict(goal_index=agent.index, goals=len(goal_frames)) if kind in GOAL_KINDS else {}
     return dict(scene_seed=seed, success=success, steps=step+1, max_placed=int(max_placed), **goal_info,
                 final_count=int(info.get('count', 0)), first_placement_step=first_placement, ground_falls=int(ground),
                 grasp_steps=int(touched), lifted_steps=int(lifted), stage_steps=stage_steps, agent_s=round(agent_s, 1),
@@ -153,7 +161,7 @@ def main():
     p.add_argument('checkpoints', nargs='+', type=Path)
     p.add_argument('--world-model', type=Path, default=None,
                    help="Optional world-model checkpoint path (overrides info['encoder'] in the policy checkpoint)")
-    p.add_argument('--kind', choices=('df', 'goal'), default='df')
+    p.add_argument('--kind', choices=('df',)+GOAL_KINDS, default='df')
     p.add_argument('--goals', type=Path, default=None, help='goals.npz from assignment.training.planning.goals (--kind goal)')
     p.add_argument('--configs', nargs='+', default=['{}'], help='JSON agent kwargs, e.g. {"generate": 16, "execute": 1}')
     p.add_argument('--split', default='val')
@@ -171,8 +179,8 @@ def main():
     p.add_argument('--workers', type=int, default=8)
     p.add_argument('--out-dir', type=Path, default=None, help='Defaults to <checkpoint dir>/eval')
     args = p.parse_args()
-    if args.kind == 'goal' and args.goals is None:
-        p.error('--kind goal requires --goals')
+    if args.kind in GOAL_KINDS and args.goals is None:
+        p.error('goal-based planners require --goals')
     from assignment.training.data.signals import scene_split
     seeds, seed = [], args.start_seed
     while len(seeds) < args.scenes:
