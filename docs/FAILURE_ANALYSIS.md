@@ -13,11 +13,11 @@ Measured findings are separated from proposed explanations. Evidence: [`results/
 - **World-model choice is not resolved.** Released vs teacher: +0.047 [-0.050, +0.141]. The 64-scene development runs ranked teacher first for sequential
   (2.625 vs 2.563) while the 900-episode run ranked released first, consistent with noise at small sample size.
 - **Planners that were worse than no planning or the baseline (valid negative results):** action-space MPPI (0.53 vs 1.97 policy-only on 32 scenes; 0.94 vs 1.42 on the course policy), goal32 vs goal16 (-0.34 on 32 scenes, interval includes 0).
-- **Local numbers are below the published/teammate ones.** A: 1.148 locally vs 1.41 published (policy baseline spread across seeds is only 1.21-1.31). S4a seed 0: 2.297 locally vs 2.73 reported in PR #7.
-  Both are about 84% of the reference value. The raw PR evaluation JSONs are unavailable, so only the summary numbers can be compared.
+- **Cross-machine numbers differ.** Published/teammate numbers (course planner 1.41; PR #7 S4a seed 0: 2.73) were produced on other machines; our local measurements on one RTX 5090 are A: 1.148 and S4a seed 0: 2.297.
+  We report them separately and base conclusions on same-machine comparisons. The raw PR evaluation JSONs are unavailable, so only summary numbers can be compared.
 
 ## Proposed explanations (not tested)
-- The consistent ~16% shortfall points to a machine-level difference (GPU/torch/rendering numerics compounding in closed loop) rather than a per-policy problem. It was not verified by re-running the released policy-only baseline locally.
+- Differences in hardware and execution environment (GPU, torch/CUDA, rendering numerics compounding in closed loop) could explain the lower absolute local scores. This has not been experimentally established.
 - Higher ground-fall rates for the S4a policy may reflect more time spent carrying boxes and more placement attempts; the world-model ranking may filter some risky candidates. Neither was isolated experimentally.
 - Dropping a box early ends many S4a episodes with zero placements; a recovery behaviour was not implemented.
 

@@ -43,7 +43,7 @@ Paired differences use a 95% bootstrap that resamples scenes ([`analysis/paired_
 | Sequential + teacher minus S4a policy only | +0.099 | [-0.015, +0.214] | 366 / 206 / 328 |
 | Sequential + released minus sequential + teacher | +0.047 | [-0.050, +0.141] | 325 / 270 / 305 |
 
-The released world model has the highest measured score, but its advantage over the teacher-forced model is not
+On the same 900 episodes, sequential planning raises the S4a policy from 2.2889 to 2.4344 mean peak boxes (+6.36%) and success from 18.11% to 21.11% (+3.0 points). The released world model has the highest measured score, but its advantage over the teacher-forced model is not
 statistically conclusive (interval includes zero). Selection record: [`final/sequential_released/`](final/sequential_released/summary.json),
 [`final_selection.json`](../docs/experiments/final_submission/final_selection.json) and the frozen
 [selection rule](../docs/experiments/final_submission/evidence/SELECTION_RULE.md). The final choice was a manual selection after the
@@ -56,7 +56,7 @@ Figures: [`figures/official_comparison.png`](figures/official_comparison.png),
 ## Experiment progression
 
 1. **Course baselines** — released policy (`c1`) and best-of-16 goal planner. Published: 1.27 / 1.41 mean boxes.
-   Locally re-run as official configuration A: 1.148 (see the reproduction gap in [FAILURE_ANALYSIS](../docs/FAILURE_ANALYSIS.md)).
+   Locally measured as official configuration A: 1.148 on one RTX 5090 (published numbers come from other machines; see [FAILURE_ANALYSIS](../docs/FAILURE_ANALYSIS.md)).
 2. **Diagnostics** (E01-E07, preliminary) — does the world model predict and rank candidates well enough to plan with?
    [`diagnostics/`](diagnostics/README.md).
 3. **Planner experiments on the course policy** — action-space MPPI (negative), 16 vs 32 candidates, sequential subgoal scoring.

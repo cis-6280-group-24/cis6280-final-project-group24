@@ -36,9 +36,15 @@ There is no held-out test set; these are the validation results we ran ourselves
 | **S4a + sequential + released world model** | **2.434** | **1.981** | **21.11%** | 0.967x |
 | S4a + sequential + teacher-forced world model | 2.388 | 1.871 | 18.22% | 0.974x |
 
-The selected configuration beats A by +1.287 boxes (95% CI [+1.183, +1.390]) and S4a policy-only by +0.146 [+0.044, +0.248]. Its advantage over the teacher-forced
-world model (+0.047, [-0.050, +0.141]) is **not** statistically conclusive. Most of the improvement comes from the policy. Peak boxes overstate what survives: the final stable stack is lower.
-Our local reference numbers are below the published ones (A: 1.148 vs 1.41); see [failure analysis](docs/FAILURE_ANALYSIS.md).
+**Main comparison (same RTX 5090 setup, same 300 scenes x 3 sample seeds, same policy, world model, noise scale and evaluator commit):** adding sequential planning to the S4a policy raises
+mean peak boxes from 2.2889 to 2.4344 (**+6.36%**, +0.146 boxes, paired 95% CI [+0.044, +0.248], 372 wins / 236 ties / 292 losses over 900 episodes) and success from 18.11% to 21.11% (**+3.0 percentage points**).
+The scene identities were checked: both runs use the same 300 scene IDs in the same order for every sample seed. The interval resamples scenes; the gain is modest and the planner costs 5.1x the agent time of policy-only.
+Against reference planner A the selected configuration gains +1.287 boxes [+1.183, +1.390]. Its advantage over the teacher-forced world model (+0.047, [-0.050, +0.141]) is **not** statistically conclusive.
+Most of the improvement over A comes from the policy. Peak boxes overstate what survives: the final stable stack is lower.
+
+Published reference numbers are reported separately and come from other machines: the course publishes 1.27 (policy) and 1.41 (planner) mean boxes, and PR #7 reports 2.73 for S4a policy-only on seed 0.
+Our local measurements of the corresponding configurations (A: 1.148; S4a seed 0: 2.297) are lower. Differences in hardware and execution environment are a plausible explanation; we have not tested this.
+Conclusions here rest on the within-machine comparisons above.
 
 ![Official comparison](results/figures/official_comparison.png)
 
@@ -67,16 +73,22 @@ python -m scripts.final_evaluation.launch list          # registered evaluation 
 Reproducing the selected configuration (about 8 GPU-hours) is described in [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md). Simulator details: [`docs/SIMULATOR.md`](docs/SIMULATOR.md).
 
 ## External artifacts
-Checkpoints, goals and meshes are not in Git. The released world model, validation goals and hand meshes are downloadable (see [`docs/ARTIFACTS.md`](docs/ARTIFACTS.md)).
-**The S4a policy checkpoint (`step-010000.pt`, SHA256 `97ee842d...f4ffb338`) does not yet have a public download link**; the three S4a rows above cannot be re-run from a fresh clone until it does.
+Checkpoints, goals and meshes are not in Git (see [`docs/ARTIFACTS.md`](docs/ARTIFACTS.md)). The released world model, validation goals and hand meshes are public. The selected S4a policy
+(`step-010000.pt`, 156,962,139 bytes, SHA256 `97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338`) is a [GitHub Release asset](https://github.com/cis-6280-group-24/cis6280-final-project-group24/releases/tag/s4a-policy-step10000) in this **private** repository, so graders need repository access to download it:
+```bash
+gh auth login                      # once; the account must have access to the private repository
+gh release download s4a-policy-step10000 --repo cis-6280-group-24/cis6280-final-project-group24 \
+   --pattern step-010000.pt --dir assignment/training/shared_data
+echo "97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338  assignment/training/shared_data/step-010000.pt" | sha256sum --check
+```
 
 ## Repository map
 `assignment/training/{planning,training,data}` (agents, planners, training, evaluator), `scripts/final_evaluation` and `scripts/wm_experiments` (launchers), `cube_pick` (simulator),
 `tests`, `docs`, `results`. The original course assignment is in [`assignment/README.md`](assignment/README.md) (planning and training tracks).
 
 ## Limitations
-Selected on the same validation scenes it is reported on; no held-out test; local baselines run about 16% below published values (cause unverified); the S4a checkpoint is not yet shared;
-official timings are specific to one RTX 5090 with 10 workers. Details: [`docs/LIMITATIONS_AND_FUTURE_WORK.md`](docs/LIMITATIONS_AND_FUTURE_WORK.md).
+Selected on the same validation scenes it is reported on; no held-out test; the planner's gain over policy-only is modest; absolute scores were measured on one RTX 5090 and differ from published/PR #7 numbers from other machines;
+official timings are specific to that setup (10 workers); the S4a checkpoint requires access to the private repository. Details: [`docs/LIMITATIONS_AND_FUTURE_WORK.md`](docs/LIMITATIONS_AND_FUTURE_WORK.md).
 
 ## Attribution and AI-tool disclosure
 Simulator, course policy/world model, released datasets and the assignment scaffold come from the course staff (see [`THIRD_PARTY.md`](THIRD_PARTY.md)). Policy training (PR #7) was contributed by a teammate.

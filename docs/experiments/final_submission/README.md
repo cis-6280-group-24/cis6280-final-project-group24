@@ -70,7 +70,7 @@ Prerequisites: the existing project Python environment with PyTorch/CUDA and MuJ
 this integrated checkout with simulator assets, the s4a policy checkpoint, released world model,
 and validation goals at the paths below. This block does not install packages or download assets.
 For a new machine, follow the repository simulator/setup instructions first and obtain the
-external checkpoints; policy weights are not stored in Git.
+external checkpoints; policy weights are not stored in Git (the S4a policy is a private-repository release asset: https://github.com/cis-6280-group-24/cis6280-final-project-group24/releases/tag/s4a-policy-step10000; download command in docs/ARTIFACTS.md).
 
 Run this whole block in a WSL terminal. Change PROJECT if your project is installed elsewhere.
 It uses a subshell so stopping on a failed check does not close your terminal.

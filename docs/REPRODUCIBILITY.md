@@ -19,7 +19,13 @@ sha256sum --check <<'H'
 806baf20fe85e4e48a071e97625624ac704a4cb5c1b1a2a98f6384ab134fa965  dataset/goals/scripted-val300-every80/goals.npz
 H
 ```
-**Open blocker:** the S4a policy has no public link yet (see ARTIFACTS).
+The S4a policy is a release asset in the private repository (access required):
+```bash
+gh auth login                      # once; the account must have access to the private repository
+gh release download s4a-policy-step10000 --repo cis-6280-group-24/cis6280-final-project-group24 \
+   --pattern step-010000.pt --dir assignment/training/shared_data
+echo "97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338  assignment/training/shared_data/step-010000.pt" | sha256sum --check
+```
 
 ## 3. Tests (lightweight)
 ```bash
@@ -50,4 +56,4 @@ Other registered configurations: `official_planner` (A), `s4a_policy` (B), `s4a_
 | Regenerate figures | `python results/analysis/make_figures.py` |
 
 ## Caveats
-Closed-loop stacking is chaotic: local numbers for the released baselines were about 16% lower than published ones (see [FAILURE_ANALYSIS](FAILURE_ANALYSIS.md)); do not expect bitwise-equal episodes on other hardware. Seeds: each episode uses `scene_seed + 1e6 * sample_seed`.
+Closed-loop stacking is chaotic: do not expect bitwise-equal episodes on other hardware. Published course numbers and PR #7 numbers came from other machines, so compare configurations measured on the same machine (see [FAILURE_ANALYSIS](FAILURE_ANALYSIS.md)). Seeds: each episode uses `scene_seed + 1e6 * sample_seed`.
