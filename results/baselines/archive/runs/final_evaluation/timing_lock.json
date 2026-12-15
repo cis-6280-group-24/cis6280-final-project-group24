@@ -1,0 +1,13 @@
+{
+  "gpu_names": [
+    "NVIDIA GeForce RTX 5090"
+  ],
+  "gpu_uuids": [
+    "GPU-625738cb-ec5e-0ba1-b34f-7465096f0a2a"
+  ],
+  "gpu_count": 1,
+  "workers": 10,
+  "host": "Sarahs-Sexy5090",
+  "established_by": "s4a_policy",
+  "time": "2026-12-11T06:34:41.565584+00:00"
+}

@@ -1,0 +1,20 @@
+{
+  "variant": "self-combined-1",
+  "imported": "2026-12-12T05:15:38+00:00",
+  "source": "colab-import",
+  "status": "resumable",
+  "note": "optimizer/scheduler/RNG state at step 1000; extension continues exactly",
+  "hardware": [
+    "Tesla T4"
+  ],
+  "hardware_inferred": false,
+  "hardware_basis": "invocation-*.json written by the Colab run",
+  "colab_commits": [
+    "ee7d957b1b74394dcf195999e48fd06a6d325cdb"
+  ],
+  "steps_trained_on_colab": 1000,
+  "latest_state_step": 1000,
+  "reconstructed_receipts": [],
+  "derived": [],
+  "quarantined_orphans": []
+}

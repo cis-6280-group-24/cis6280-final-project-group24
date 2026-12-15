@@ -23,3 +23,6 @@ latents-smwm-c3/
 smwm-c3*/
 df-smwm-c1-sigma04/
 onpolicy-*/
+
+# Archived experiment evidence keeps its original runs/ path components
+!results/**/runs/

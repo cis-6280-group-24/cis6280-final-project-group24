@@ -1,0 +1,167 @@
+{
+  "configuration": {
+    "name": "s4a_policy",
+    "label": "B",
+    "kind": "df",
+    "policy": "s4a_policy",
+    "agent": {
+      "generate": 16,
+      "execute": 1,
+      "noise_scale": 0.5
+    },
+    "planner": "none (LatentPolicyAgent, one sample)",
+    "candidates": "1",
+    "role": "Jilu's best trained policy without world-model ranking (Experiment A, without WM). Also the best verified configuration (E): no separate run needed.",
+    "evidence": "PR #7: 2.73 mean boxes, 300 scenes, sample seed 0 only, noise_scale 0.5.",
+    "required": true
+  },
+  "rubric_label": "B",
+  "command": [
+    "/home/sarah/projects/cis6280-final-project/.venv/bin/python",
+    "-m",
+    "assignment.training.planning.evaluate",
+    "/home/sarah/projects/cis6280-final-project/assignment/training/shared_data/step-010000.pt",
+    "--world-model",
+    "/home/sarah/projects/cis6280-final-project/checkpoints/jepa/smwm-c3/model.pt",
+    "--scenes",
+    "300",
+    "--sample-seeds",
+    "0",
+    "2",
+    "3",
+    "--target-count",
+    "4",
+    "--horizon",
+    "1795",
+    "--configs",
+    "{\"generate\":16,\"execute\":1,\"noise_scale\":0.5}",
+    "--gpus",
+    "0",
+    "--workers",
+    "10",
+    "--out-dir",
+    "/home/sarah/projects/cis6280-final-project/runs/final_evaluation/s4a_policy"
+  ],
+  "command_str": "/home/sarah/projects/cis6280-final-project/.venv/bin/python -m assignment.training.planning.evaluate /home/sarah/projects/cis6280-final-project/assignment/training/shared_data/step-010000.pt --world-model /home/sarah/projects/cis6280-final-project/checkpoints/jepa/smwm-c3/model.pt --scenes 300 --sample-seeds 0 2 3 --target-count 4 --horizon 1795 --configs '{\"generate\":16,\"execute\":1,\"noise_scale\":0.5}' --gpus 0 --workers 10 --out-dir /home/sarah/projects/cis6280-final-project/runs/final_evaluation/s4a_policy",
+  "cwd": "/home/sarah/projects/cis6280-final-project/.worktrees/final-eval",
+  "env": {
+    "MUJOCO_GL": "egl",
+    "PYOPENGL_PLATFORM": "egl",
+    "OMP_NUM_THREADS": "1",
+    "CUDA_VISIBLE_DEVICES": null
+  },
+  "protocol": {
+    "scenes": 300,
+    "sample_seeds": [
+      0,
+      2,
+      3
+    ],
+    "target_count": 4,
+    "horizon": 1795,
+    "split": "val",
+    "start_seed": 100000
+  },
+  "pending_sample_seeds": [
+    0,
+    2,
+    3
+  ],
+  "completed_before": {},
+  "gpus": "0",
+  "workers": 10,
+  "workers_choice": "manual",
+  "timing_signature": {
+    "gpu_names": [
+      "NVIDIA GeForce RTX 5090"
+    ],
+    "gpu_uuids": [
+      "GPU-625738cb-ec5e-0ba1-b34f-7465096f0a2a"
+    ],
+    "gpu_count": 1,
+    "workers": 10,
+    "host": "Sarahs-Sexy5090"
+  },
+  "timing_lock_ignored": false,
+  "artifacts": {
+    "s4a_policy": {
+      "path": "/home/sarah/projects/cis6280-final-project/assignment/training/shared_data/step-010000.pt",
+      "expected_sha256": "97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338",
+      "bytes": 156962139,
+      "sha256": "97ee842d087d37b3e569c7de6ceac0634a785f415b6c2bdd888ef037f4ffb338",
+      "matches_expected": true
+    },
+    "world_model": {
+      "path": "/home/sarah/projects/cis6280-final-project/checkpoints/jepa/smwm-c3/model.pt",
+      "expected_sha256": "26590118c9cb38e6af88248a3379c6622c89160d605d68e7d48f586527e821aa",
+      "bytes": 73352395,
+      "sha256": "26590118c9cb38e6af88248a3379c6622c89160d605d68e7d48f586527e821aa",
+      "matches_expected": true
+    }
+  },
+  "git": {
+    "commit": "d695fcee00edc842defac725f4e0252794b6cb8c",
+    "branch": "sarah/final-evaluation",
+    "tracked_changes": [],
+    "dirty": false,
+    "describe": "d695fce"
+  },
+  "hardware": {
+    "host": "Sarahs-Sexy5090",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "cpu": {
+      "model": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "logical": 32,
+      "physical": 16,
+      "cgroup_quota": null,
+      "usable_cores": 16
+    },
+    "memory": {
+      "total_gib": 47.0,
+      "available_gib": 46.0,
+      "swap_gib": 16.0,
+      "cgroup_limit_gib": null,
+      "wsl": true
+    },
+    "gpus": [
+      {
+        "index": 0,
+        "uuid": "GPU-625738cb-ec5e-0ba1-b34f-7465096f0a2a",
+        "name": "NVIDIA GeForce RTX 5090",
+        "memory_total_gib": 31.8,
+        "memory_used_gib": 3.9,
+        "memory_free_gib": 27.5,
+        "driver": "610.88",
+        "utilization_pct": 12.0
+      }
+    ],
+    "gpu_processes": [],
+    "env": {
+      "CUDA_VISIBLE_DEVICES": null,
+      "MUJOCO_GL": "egl",
+      "PYOPENGL_PLATFORM": "egl",
+      "MUJOCO_EGL_DEVICE_ID": null,
+      "OMP_NUM_THREADS": null
+    },
+    "software": {
+      "torch": "2.14.0+cu130",
+      "cuda": "13.0",
+      "cuda_available": true,
+      "device_count": 1,
+      "mujoco": "3.13.0",
+      "numpy": "2.5.3"
+    }
+  },
+  "launcher_argv": [
+    "/home/sarah/projects/cis6280-final-project/.worktrees/final-eval/scripts/final_evaluation/launch.py",
+    "run",
+    "--config",
+    "s4a_policy",
+    "--gpus",
+    "0",
+    "--workers",
+    "10"
+  ],
+  "started": "2026-12-11T06:34:41.565748+00:00",
+  "status": "running"
+}

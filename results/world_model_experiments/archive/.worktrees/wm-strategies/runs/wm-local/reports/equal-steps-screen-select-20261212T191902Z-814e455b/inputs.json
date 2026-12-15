@@ -1,0 +1,105 @@
+{
+  "split": "select",
+  "which": "screen",
+  "config": {
+    "batch": 64,
+    "seed": 0,
+    "lr": 0.0001,
+    "warmup": 250,
+    "horizon": 16,
+    "precision": "fp32",
+    "data_device": "gpu",
+    "screen_steps": 1000,
+    "extend_steps": 5000,
+    "test_fraction": 0.5,
+    "eval_every": 250,
+    "save_every": 50,
+    "log_every": 25,
+    "eval_chunk": 16,
+    "data": "dataset/onpolicy-smwm-c3",
+    "init": "checkpoints/jepa/smwm-c3/model.pt",
+    "goals": "dataset/goals/scripted-val300-every80/goals.npz"
+  },
+  "models": [
+    {
+      "name": "released",
+      "path": "checkpoints/jepa/smwm-c3/model.pt",
+      "sha256": "26590118c9cb38e6af88248a3379c6622c89160d605d68e7d48f586527e821aa"
+    },
+    {
+      "name": "self",
+      "path": "runs/wm-local/equal-steps/self/screen.pt",
+      "sha256": "cac0f5d85f3d36d936a2e4e06606aacd82d89761ff05d2acee221b8aa74762db"
+    },
+    {
+      "name": "teacher",
+      "path": "runs/wm-local/equal-steps/teacher/screen.pt",
+      "sha256": "0f7a20a8d140b03a3ac7f4644e74d2ca314edfb5f1eb1e2b2631e865b493c101"
+    },
+    {
+      "name": "scheduled-cosine",
+      "path": "runs/wm-local/equal-steps/scheduled-cosine/screen.pt",
+      "sha256": "14a44cda32b9c83a1de23a292b07768535fb0a9cb7e7c86c85de6eae66bece8c"
+    },
+    {
+      "name": "scheduled-const50",
+      "path": "runs/wm-local/equal-steps/scheduled-const50/screen.pt",
+      "sha256": "8c674e2eaa794e3e223208372c392d603dedcf006aca7f98a1c575d1a80e74f6"
+    },
+    {
+      "name": "scheduled-sigmoid",
+      "path": "runs/wm-local/equal-steps/scheduled-sigmoid/screen.pt",
+      "sha256": "33740c508ccdc6258b5744c11787758e1b6a3ff53641880764deb2555dc5ebfb"
+    },
+    {
+      "name": "diffusion",
+      "path": "runs/wm-local/equal-steps/diffusion/screen.pt",
+      "sha256": "b50f41cc99156ce21ec5c6bc649ab15288fc02b86caacf22638a9056c06101db"
+    },
+    {
+      "name": "diffusion-full",
+      "path": "runs/wm-local/equal-steps/diffusion-full/screen.pt",
+      "sha256": "695590317a707a3427642808623b0c4b741d5c480d3f4a198b54ee4ad178897c"
+    },
+    {
+      "name": "self-hlinear",
+      "path": "runs/wm-local/equal-steps/self-hlinear/screen.pt",
+      "sha256": "7cba13770fe934e94c22708e3f053d3b92660bba3a79bf6265fd8ad541a5857b"
+    },
+    {
+      "name": "self-hfinal",
+      "path": "runs/wm-local/equal-steps/self-hfinal/screen.pt",
+      "sha256": "6c5d4b18144517a2e8c186120ca2773d994525f1c381f24faf3a3520f31ef117"
+    },
+    {
+      "name": "teacher-hlinear",
+      "path": "runs/wm-local/equal-steps/teacher-hlinear/screen.pt",
+      "sha256": "95dbb9cd22126980a1e2a5c0ac772405f42982b16a89133c6dc2f8939239baa8"
+    },
+    {
+      "name": "self-rank",
+      "path": "runs/wm-local/equal-steps/self-rank/screen.pt",
+      "sha256": "e13d8f01c8215ebdf26aca352cdf214e4e176cb8a35257b19552adf6004d7ecc"
+    },
+    {
+      "name": "self-combined-0.1",
+      "path": "runs/wm-local/equal-steps/self-combined-0.1/screen.pt",
+      "sha256": "e011d7fa833303ea8374c7383f867f82b3eb0002e81e917007cc414a77479368"
+    },
+    {
+      "name": "self-combined-1",
+      "path": "runs/wm-local/equal-steps/self-combined-1/screen.pt",
+      "sha256": "82901b86a885a87e60db30d1cc31cc64a9513af7cfc9c12230de826f87e4dac9"
+    },
+    {
+      "name": "self-combined-pairwise",
+      "path": "runs/wm-local/equal-steps/self-combined-pairwise/screen.pt",
+      "sha256": "5606c43935d09a52f4713e6368ca9ac2bf4c746d19a9dfd721a82805b6d4c4e7"
+    },
+    {
+      "name": "teacher-combined-1",
+      "path": "runs/wm-local/equal-steps/teacher-combined-1/screen.pt",
+      "sha256": "b1a97920bcc427b11bd64bfbccf7130038b9aa703105b790c67f3736a44039db"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+method,reference,delta,lo,hi,wins,ties,losses,episodes,scenes,bootstrap
+policy,original_released,-0.234375,-0.65625,0.1875,22,15,27,64,64,paired scene-cluster percentile
+policy,sequential_released,-0.34375,-0.71875,0.03125,17,19,28,64,64,paired scene-cluster percentile
+policy,sequential_teacher,-0.03125,-0.46875,0.40625,24,15,25,64,64,paired scene-cluster percentile
+original_released,policy,0.234375,-0.1875,0.65625,27,15,22,64,64,paired scene-cluster percentile
+original_released,sequential_released,-0.109375,-0.46875,0.25,21,21,22,64,64,paired scene-cluster percentile
+original_released,sequential_teacher,0.203125,-0.15625,0.546875,27,22,15,64,64,paired scene-cluster percentile
+sequential_released,policy,0.34375,-0.03125,0.71875,28,19,17,64,64,paired scene-cluster percentile
+sequential_released,original_released,0.109375,-0.25,0.46875,22,21,21,64,64,paired scene-cluster percentile
+sequential_released,sequential_teacher,0.3125,-0.0625,0.671875,29,20,15,64,64,paired scene-cluster percentile
+sequential_teacher,policy,0.03125,-0.40625,0.46875,25,15,24,64,64,paired scene-cluster percentile
+sequential_teacher,original_released,-0.203125,-0.546875,0.15625,15,22,27,64,64,paired scene-cluster percentile
+sequential_teacher,sequential_released,-0.3125,-0.671875,0.0625,15,20,29,64,64,paired scene-cluster percentile
