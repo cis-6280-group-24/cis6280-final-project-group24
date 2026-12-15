@@ -1,0 +1,1905 @@
+{
+  "passed": true,
+  "checks": 192,
+  "original_commit": "d695fcee00edc842defac725f4e0252794b6cb8c",
+  "integrated_commit": "fb7f36e7bbbabea85ba47ac7b74df0d35efb8590",
+  "original_source_sha256": "8e8cdaacbd4d1e5177ec363b82622efefec18af9ef2aae6bbadd72119234da3f",
+  "integrated_source_sha256": "b1271518993df1de5183d25fccc1ba836b9908da15f65c3d12290aa9174399e1",
+  "checkpoint_sha256": "26590118c9cb38e6af88248a3379c6622c89160d605d68e7d48f586527e821aa",
+  "shard": "/home/sarah/projects/cis6280-final-project/dataset/onpolicy-smwm-c3/train-r000-00000.npz",
+  "shard_sha256": "4b4adb19d10f1a3ce1549f36f957e0831c5a8ca5277064f849f5e7e73324c6b7",
+  "goals_sha256": "806baf20fe85e4e48a071e97625624ac704a4cb5c1b1a2a98f6384ab134fa965",
+  "script_sha256": "e5b496f1196e1bdd87d1abad66cd793e0285a4844e54f5ac04d91c018b25592e",
+  "torch_version": "2.14.0+cu130",
+  "cuda": "13.0",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "matmul_tf32": false,
+  "cudnn_tf32": true,
+  "results": [
+    {
+      "check": "cpu/fp32/real_goal_encoder",
+      "shape": [
+        3,
+        1,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context1/synthetic/action_encoder",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context1/synthetic/predict",
+      "shape": [
+        16,
+        1,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context1/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context1/synthetic/selection0",
+      "winner_original": 7,
+      "winner_integrated": 7,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed0/context1/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context1/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context1/synthetic/selection2",
+      "winner_original": 7,
+      "winner_integrated": 7,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed0/context1/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context1/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context2/synthetic/action_encoder",
+      "shape": [
+        16,
+        17,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context2/synthetic/predict",
+      "shape": [
+        16,
+        2,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context2/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context2/synthetic/selection0",
+      "winner_original": 6,
+      "winner_integrated": 6,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed0/context2/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context2/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context2/synthetic/selection2",
+      "winner_original": 9,
+      "winner_integrated": 9,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed0/context2/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context2/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/synthetic/action_encoder",
+      "shape": [
+        16,
+        18,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/synthetic/predict",
+      "shape": [
+        16,
+        3,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/synthetic/selection0",
+      "winner_original": 8,
+      "winner_integrated": 8,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/synthetic/selection2",
+      "winner_original": 4,
+      "winner_integrated": 4,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/recorded/action_encoder",
+      "shape": [
+        16,
+        18,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/recorded/predict",
+      "shape": [
+        16,
+        3,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/recorded/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/recorded/selection0",
+      "winner_original": 7,
+      "winner_integrated": 7,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/recorded/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/recorded/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/recorded/selection2",
+      "winner_original": 2,
+      "winner_integrated": 2,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/recorded/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed0/context3/recorded/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context1/synthetic/action_encoder",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context1/synthetic/predict",
+      "shape": [
+        16,
+        1,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context1/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context1/synthetic/selection0",
+      "winner_original": 11,
+      "winner_integrated": 11,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed6280/context1/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context1/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context1/synthetic/selection2",
+      "winner_original": 14,
+      "winner_integrated": 14,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed6280/context1/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context1/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context2/synthetic/action_encoder",
+      "shape": [
+        16,
+        17,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context2/synthetic/predict",
+      "shape": [
+        16,
+        2,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context2/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context2/synthetic/selection0",
+      "winner_original": 3,
+      "winner_integrated": 3,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed6280/context2/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context2/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context2/synthetic/selection2",
+      "winner_original": 9,
+      "winner_integrated": 9,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed6280/context2/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context2/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context3/synthetic/action_encoder",
+      "shape": [
+        16,
+        18,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context3/synthetic/predict",
+      "shape": [
+        16,
+        3,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context3/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context3/synthetic/selection0",
+      "winner_original": 9,
+      "winner_integrated": 9,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed6280/context3/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context3/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context3/synthetic/selection2",
+      "winner_original": 13,
+      "winner_integrated": 13,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cpu/fp32/seed6280/context3/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cpu/fp32/seed6280/context3/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/real_goal_encoder",
+      "shape": [
+        3,
+        1,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context1/synthetic/action_encoder",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context1/synthetic/predict",
+      "shape": [
+        16,
+        1,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context1/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context1/synthetic/selection0",
+      "winner_original": 7,
+      "winner_integrated": 7,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed0/context1/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context1/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context1/synthetic/selection2",
+      "winner_original": 7,
+      "winner_integrated": 7,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed0/context1/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context1/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context2/synthetic/action_encoder",
+      "shape": [
+        16,
+        17,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context2/synthetic/predict",
+      "shape": [
+        16,
+        2,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context2/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context2/synthetic/selection0",
+      "winner_original": 6,
+      "winner_integrated": 6,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed0/context2/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context2/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context2/synthetic/selection2",
+      "winner_original": 9,
+      "winner_integrated": 9,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed0/context2/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context2/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/synthetic/action_encoder",
+      "shape": [
+        16,
+        18,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/synthetic/predict",
+      "shape": [
+        16,
+        3,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/synthetic/selection0",
+      "winner_original": 8,
+      "winner_integrated": 8,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/synthetic/selection2",
+      "winner_original": 4,
+      "winner_integrated": 4,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/recorded/action_encoder",
+      "shape": [
+        16,
+        18,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/recorded/predict",
+      "shape": [
+        16,
+        3,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/recorded/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/recorded/selection0",
+      "winner_original": 7,
+      "winner_integrated": 7,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/recorded/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/recorded/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/recorded/selection2",
+      "winner_original": 2,
+      "winner_integrated": 2,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/recorded/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed0/context3/recorded/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context1/synthetic/action_encoder",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context1/synthetic/predict",
+      "shape": [
+        16,
+        1,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context1/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context1/synthetic/selection0",
+      "winner_original": 11,
+      "winner_integrated": 11,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed6280/context1/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context1/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context1/synthetic/selection2",
+      "winner_original": 14,
+      "winner_integrated": 14,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed6280/context1/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context1/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context2/synthetic/action_encoder",
+      "shape": [
+        16,
+        17,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context2/synthetic/predict",
+      "shape": [
+        16,
+        2,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context2/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context2/synthetic/selection0",
+      "winner_original": 3,
+      "winner_integrated": 3,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed6280/context2/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context2/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context2/synthetic/selection2",
+      "winner_original": 9,
+      "winner_integrated": 9,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed6280/context2/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context2/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context3/synthetic/action_encoder",
+      "shape": [
+        16,
+        18,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context3/synthetic/predict",
+      "shape": [
+        16,
+        3,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context3/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context3/synthetic/selection0",
+      "winner_original": 9,
+      "winner_integrated": 9,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed6280/context3/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context3/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context3/synthetic/selection2",
+      "winner_original": 13,
+      "winner_integrated": 13,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/fp32/seed6280/context3/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/fp32/seed6280/context3/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/real_goal_encoder",
+      "shape": [
+        3,
+        1,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context1/synthetic/action_encoder",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context1/synthetic/predict",
+      "shape": [
+        16,
+        1,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context1/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context1/synthetic/selection0",
+      "winner_original": 7,
+      "winner_integrated": 7,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context1/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context1/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context1/synthetic/selection2",
+      "winner_original": 7,
+      "winner_integrated": 7,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context1/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context1/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context2/synthetic/action_encoder",
+      "shape": [
+        16,
+        17,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context2/synthetic/predict",
+      "shape": [
+        16,
+        2,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context2/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context2/synthetic/selection0",
+      "winner_original": 6,
+      "winner_integrated": 6,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context2/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context2/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context2/synthetic/selection2",
+      "winner_original": 9,
+      "winner_integrated": 9,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context2/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context2/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/synthetic/action_encoder",
+      "shape": [
+        16,
+        18,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/synthetic/predict",
+      "shape": [
+        16,
+        3,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/synthetic/selection0",
+      "winner_original": 8,
+      "winner_integrated": 8,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/synthetic/selection2",
+      "winner_original": 4,
+      "winner_integrated": 4,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/recorded/action_encoder",
+      "shape": [
+        16,
+        18,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/recorded/predict",
+      "shape": [
+        16,
+        3,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/recorded/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/recorded/selection0",
+      "winner_original": 11,
+      "winner_integrated": 11,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/recorded/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/recorded/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/recorded/selection2",
+      "winner_original": 2,
+      "winner_integrated": 2,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/recorded/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed0/context3/recorded/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context1/synthetic/action_encoder",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context1/synthetic/predict",
+      "shape": [
+        16,
+        1,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context1/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context1/synthetic/selection0",
+      "winner_original": 11,
+      "winner_integrated": 11,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context1/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context1/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context1/synthetic/selection2",
+      "winner_original": 14,
+      "winner_integrated": 14,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context1/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context1/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context2/synthetic/action_encoder",
+      "shape": [
+        16,
+        17,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context2/synthetic/predict",
+      "shape": [
+        16,
+        2,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context2/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context2/synthetic/selection0",
+      "winner_original": 3,
+      "winner_integrated": 3,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context2/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context2/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context2/synthetic/selection2",
+      "winner_original": 9,
+      "winner_integrated": 9,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context2/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context2/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context3/synthetic/action_encoder",
+      "shape": [
+        16,
+        18,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context3/synthetic/predict",
+      "shape": [
+        16,
+        3,
+        192
+      ],
+      "dtype": "torch.bfloat16",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context3/synthetic/rollout16",
+      "shape": [
+        16,
+        16,
+        192
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context3/synthetic/selection0",
+      "winner_original": 9,
+      "winner_integrated": 9,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context3/synthetic/arrivals0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context3/synthetic/progress0",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context3/synthetic/selection2",
+      "winner_original": 13,
+      "winner_integrated": 13,
+      "bitwise_equal": true
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context3/synthetic/arrivals2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.bool",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    },
+    {
+      "check": "cuda/evaluator_autocast/seed6280/context3/synthetic/progress2",
+      "shape": [
+        16
+      ],
+      "dtype": "torch.float32",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs_error": 0.0
+    }
+  ],
+  "limitations": "Finite input comparison, not a closed-loop evaluation or proof for every possible input. Same hardware/software; synthetic planner gaps used for scoring comparison."
+}

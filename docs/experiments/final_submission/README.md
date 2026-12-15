@@ -51,8 +51,9 @@ Policy training was already merged into main through PR #7.
 
 The planner/evaluator, policy sampler and simulator files are unchanged from that evaluated
 commit. The shared jepa.py includes the training branch's optional noise-conditioned models;
-the selected released checkpoint uses the default deterministic path. Static review found no
-intended inference change; integrated tests and runtime validation are still pending.
+the selected released checkpoint uses the default deterministic path. Direct original-versus-integrated inference comparison passed 192 bitwise-equality checks
+on CPU FP32, CUDA FP32 and evaluator CUDA autocast. See INTEGRATION.md and
+inference_compatibility.json. A clean full-suite rerun remains pending.
 See [INTEGRATION.md](INTEGRATION.md) for scope and manual validation commands.
 
 Submit the reviewed integrated commit hash after validation. External checkpoints, datasets and

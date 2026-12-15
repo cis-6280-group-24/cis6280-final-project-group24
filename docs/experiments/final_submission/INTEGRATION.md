@@ -44,3 +44,30 @@ exit "$STATUS"
 No tests, training, benchmarks or evaluations were executed while assembling this branch.
 Do not describe the integrated suite as passing until its actual output is reviewed.
 Keep the final held-out results pending until the instructor command is run with the frozen method.
+
+## Released-model compatibility check — December 14, 2026
+The direct inference comparison passed **192 checks**, all bitwise equal with zero maximum
+absolute output difference. It loaded the same SHA256-verified released checkpoint into the
+original jepa.py from d695fce and the integrated implementation. State-dict keys and values
+also matched exactly.
+
+Modes: CPU FP32, CUDA FP32, and evaluator CUDA autocast (BF16 on the RTX5090).
+Inputs: real validation-goal RGB frames, one recorded on-policy state with 16 candidate action
+sequences, and synthetic inputs for seeds0/6280 and context lengths1/2/3.
+Compared: encoder outputs, action embeddings, direct predictions, 16-step rollouts,
+sequential-scoring winner, arrival masks and progress for first/final goals.
+Planner scoring used synthetic unit gaps identically on both sides.
+No training, simulator episodes, benchmarks or official evaluations were run.
+
+Result: [inference_compatibility.json](inference_compatibility.json).
+Reproduce from this checkout (choose a new output path; existing results are not overwritten):
+```bash
+python -m scripts.wm_experiments.check_inference_compatibility \
+  --data-root ~/projects/cis6280-final-project \
+  --out runs/compatibility/released-jepa-repeat.json
+```
+Use the existing project virtual environment. Git history must contain d695fce.
+The script records source/checkpoint/input hashes, software and GPU details.
+This is strong direct evidence for the checked deterministic inference path, not a universal
+proof, cross-hardware reproducibility claim, full-suite pass or new closed-loop score.
+The full integrated suite still needs a clean rerun after simulator assets are connected.
