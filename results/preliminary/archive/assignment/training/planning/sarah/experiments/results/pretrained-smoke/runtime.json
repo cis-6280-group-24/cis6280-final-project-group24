@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/home/sarah/projects/cis6280-final-project/.venv/bin/python",
+    "-m",
+    "assignment.training.planning.sarah.experiments",
+    "run",
+    "--smoke",
+    "--policy",
+    "checkpoints/policy/df-smwm-c1-sigma04/policy.pt",
+    "--world-model",
+    "checkpoints/jepa/smwm-c3/model.pt",
+    "--goals",
+    "dataset/goals/scripted-val300-every80/goals.npz",
+    "--out",
+    "/home/sarah/projects/cis6280-final-project/assignment/training/planning/sarah/experiments/results/pretrained-smoke"
+  ],
+  "elapsed_seconds": 14.200675107073039,
+  "exit_code": 0
+}

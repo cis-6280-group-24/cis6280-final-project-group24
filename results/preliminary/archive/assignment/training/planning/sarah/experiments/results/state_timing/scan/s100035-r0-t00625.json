@@ -1,0 +1,28 @@
+{
+  "source_state": "s100035-r0-t00625",
+  "source_sha256": "bd4ec09eab40cfa7e4b7370711c27fa18022aa6adfd37c65512519683da850f0",
+  "scene": 100035,
+  "sample_seed": 0,
+  "source_step": 625,
+  "target_step": 610,
+  "initial_count": 1,
+  "event_step": 621,
+  "event_count": 2,
+  "lead_seconds": 1.1,
+  "object": 2,
+  "placement_phase": "placing",
+  "hand_contacts": 22,
+  "lifted": false,
+  "horizontal_distance_m": 0.004542254068736537,
+  "bottom_to_tower_top_m": -5.24115600945424e-05,
+  "supported_by": [
+    0
+  ],
+  "event_hand_contacts": 0,
+  "event_supported_by": [
+    0
+  ],
+  "endpoint_replay_exact": true,
+  "method": "one_second_before_five_step_persistent_connected_tower_count_increase",
+  "near_support": true
+}

@@ -1,0 +1,10 @@
+{
+  "state": "s100035-r0-t00610-timing",
+  "source_candidate_ids": [
+    12,
+    0
+  ],
+  "actual_latents_exact": true,
+  "physical_prefix_exact": true,
+  "continuation_prefix_exact": true
+}

@@ -1,0 +1,10 @@
+[
+  "/home/sarah/projects/cis6280-final-project/.venv/bin/python",
+  "-m",
+  "assignment.training.planning.sarah.experiments.extended",
+  "--source",
+  "assignment/training/planning/sarah/experiments/results/pilot",
+  "--out",
+  "/home/sarah/projects/cis6280-final-project/assignment/training/planning/sarah/experiments/results/extended_pilot/smoke",
+  "--smoke"
+]

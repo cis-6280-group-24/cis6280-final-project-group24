@@ -1,0 +1,38 @@
+{
+  "checkpoints": {
+    "policy": {
+      "path": "/home/sarah/projects/cis6280-final-project/checkpoints/policy/df-smwm-c1-sigma04/policy.pt",
+      "sha256": "8e1e0cea81ab55d0b2223ea28fa70c429227522f2543b98c43f3ae05048788f3"
+    },
+    "world_model": {
+      "path": "/home/sarah/projects/cis6280-final-project/checkpoints/jepa/smwm-c3/model.pt",
+      "sha256": "26590118c9cb38e6af88248a3379c6622c89160d605d68e7d48f586527e821aa"
+    }
+  },
+  "software_fixture": false,
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "elapsed_seconds": 3.951276869047433,
+  "checks": [
+    {
+      "state": "s100035-r0-t00010",
+      "policy_samples_bit_exact": true,
+      "raw_actions_bit_exact": true,
+      "observation_context_bit_exact": true,
+      "past_actions_bit_exact": true,
+      "predictions_bit_exact": true,
+      "baseline_scores_bit_exact": true,
+      "actual_latents_after_each_five_actions_bit_exact": true,
+      "predicted_shape": [
+        2,
+        2,
+        192
+      ],
+      "actual_shape": [
+        2,
+        2,
+        192
+      ],
+      "control_steps_per_prediction": 5
+    }
+  ]
+}

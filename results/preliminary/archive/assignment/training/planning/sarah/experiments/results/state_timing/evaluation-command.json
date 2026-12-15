@@ -1,0 +1,20 @@
+[
+  "/home/sarah/projects/cis6280-final-project/.venv/bin/python",
+  "-m",
+  "assignment.training.planning.sarah.experiments.extended",
+  "--source",
+  "/home/sarah/projects/cis6280-final-project/assignment/training/planning/sarah/experiments/results/state_timing/collected",
+  "--out",
+  "/home/sarah/projects/cis6280-final-project/assignment/training/planning/sarah/experiments/results/state_timing/evaluation",
+  "--states",
+  "s100035-r0-t00610-timing",
+  "s100035-r2-t01100-timing",
+  "s100038-r0-t00630-timing",
+  "s100038-r2-t00680-timing",
+  "--windows",
+  "8",
+  "16",
+  "24",
+  "--workers",
+  "2"
+]

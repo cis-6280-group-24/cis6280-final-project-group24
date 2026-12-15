@@ -1,0 +1,11 @@
+{
+  "state_rows": 24,
+  "candidate_rows": 384,
+  "raw_trace_metrics_match": true,
+  "source_results_hashes_match": true,
+  "baseline_hashes": {
+    "assignment/training/planning/agent.py": "216733b83b6384439804dcdbebfc4242eab437205ca481444fe996e805fad843",
+    "assignment/training/planning/evaluate.py": "c91d4427c8f434334a57287da9d963ed74e179d272691d6fcdb0b99021197d8f"
+  },
+  "generated_artifacts_staged": false
+}

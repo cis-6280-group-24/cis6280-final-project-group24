@@ -1,0 +1,50 @@
+[
+  {
+    "state": "s100035-r0-t00610-timing",
+    "seconds": 16.0,
+    "better_than_8s": 0,
+    "worse_than_8s": 0
+  },
+  {
+    "state": "s100035-r0-t00610-timing",
+    "seconds": 24.0,
+    "better_than_8s": 0,
+    "worse_than_8s": 0
+  },
+  {
+    "state": "s100035-r2-t01100-timing",
+    "seconds": 16.0,
+    "better_than_8s": 0,
+    "worse_than_8s": 1
+  },
+  {
+    "state": "s100035-r2-t01100-timing",
+    "seconds": 24.0,
+    "better_than_8s": 0,
+    "worse_than_8s": 1
+  },
+  {
+    "state": "s100038-r0-t00630-timing",
+    "seconds": 16.0,
+    "better_than_8s": 0,
+    "worse_than_8s": 1
+  },
+  {
+    "state": "s100038-r0-t00630-timing",
+    "seconds": 24.0,
+    "better_than_8s": 0,
+    "worse_than_8s": 2
+  },
+  {
+    "state": "s100038-r2-t00680-timing",
+    "seconds": 16.0,
+    "better_than_8s": 0,
+    "worse_than_8s": 0
+  },
+  {
+    "state": "s100038-r2-t00680-timing",
+    "seconds": 24.0,
+    "better_than_8s": 0,
+    "worse_than_8s": 1
+  }
+]

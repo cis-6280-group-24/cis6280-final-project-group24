@@ -1,0 +1,16 @@
+{
+  "checked_states": 25,
+  "checked_candidates": 400,
+  "checkpoint_sha256": {
+    "policy": "8e1e0cea81ab55d0b2223ea28fa70c429227522f2543b98c43f3ae05048788f3",
+    "world_model": "26590118c9cb38e6af88248a3379c6622c89160d605d68e7d48f586527e821aa"
+  },
+  "all_checkpoint_identities_match": true,
+  "all_saved_raw_actions_match_normalization": true,
+  "all_context_action_histories_match_prefix": true,
+  "all_trace_shapes_and_recomputed_metrics_match": true,
+  "future_blocks": 16,
+  "control_steps_per_block": 5,
+  "latent_dimension": 192,
+  "smoke_independent_replay_verification": "../pretrained-smoke/verification.json"
+}

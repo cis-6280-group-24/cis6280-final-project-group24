@@ -1,0 +1,12 @@
+{
+  "episode": "s100035-r0",
+  "scene": 100035,
+  "sample_seed": 0,
+  "state_ids": [
+    "s100035-r0-t00010"
+  ],
+  "counts": {
+    "0": 1
+  },
+  "control_steps": 15
+}

@@ -1,0 +1,64 @@
+{
+ "code": "904a49b99120b5690fc698f599bbbec21a83adb9-dirty",
+ "kind": "sequential",
+ "policy": "checkpoints/policy/df-smwm-c1-sigma04/policy.pt",
+ "world_model": "checkpoints/jepa/smwm-c3/model.pt",
+ "config": {
+  "candidates": 16,
+  "generate": 16,
+  "execute": 1,
+  "tau": 0.25
+ },
+ "split": "val",
+ "goals": "dataset/goals/scripted-val300-every80/goals.npz",
+ "sample_seed": 0,
+ "seeds": [
+  100035,
+  100035
+ ],
+ "task": {
+  "target_count": 4,
+  "horizon": 10,
+  "terminate_on_ground": false
+ },
+ "summary": {
+  "episodes": 1,
+  "success": 0.0,
+  "reached": {
+   "placed>=1": 0.0,
+   "placed>=2": 0.0,
+   "placed>=3": 0.0,
+   "placed>=4": 0.0
+  },
+  "max_placed_hist": {
+   "0": 1
+  },
+  "grasped": 0.0,
+  "lifted": 0.0,
+  "mean_steps_success": null,
+  "ground_fall_episodes": 0.0,
+  "mean_max_placed": 0.0
+ },
+ "wall_s": 5.1,
+ "episodes": [
+  {
+   "scene_seed": 100035,
+   "success": false,
+   "steps": 10,
+   "max_placed": 0,
+   "goal_index": 0,
+   "goals": 18,
+   "selection_count": 2,
+   "selection_changes": 1,
+   "arrival_batches": 2,
+   "final_count": 0,
+   "first_placement_step": null,
+   "ground_falls": 0,
+   "grasp_steps": 0,
+   "lifted_steps": 0,
+   "stage_steps": [],
+   "agent_s": 0.8,
+   "seconds": 1.6
+  }
+ ]
+}

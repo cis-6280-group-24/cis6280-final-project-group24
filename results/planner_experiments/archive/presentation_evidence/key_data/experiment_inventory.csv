@@ -1,0 +1,12 @@
+id,study,date_evidence,sample,evidence_source
+E01,Baseline notebook demonstration,saved by Nov11 commit; execution timestamp absent,"1 scene,1 seed,2 episodes",D; jilu/planner-tuning:assignment/planning/colab.ipynb
+E02,Pretrained prediction/ranking/oracle pilot,manifest mtime Nov12 UTC,5 scenes x2 seeds;10 source episodes;25 states;400 candidates,A; sarah/world-model-diagnostics;results/pilot
+E03,Early-state window sensitivity,manifest mtime Nov12 UTC,"3 scenes,4 origins,4 states,64 trajectories",A; sarah/extended-task-diagnostics;results/extended_pilot/sensitivity
+E04,Near-release state timing,manifest mtime Nov13 UTC,"2 scenes x2 origins;4 states,64 trajectories",A; sarah/extended-task-diagnostics;results/state_timing
+E05,Offline trajectory scoring,validation mtime Nov16 UTC,"8 states,128 reused candidates,5 alphas",A; sarah/extended-task-diagnostics;results/trajectory_scoring
+E06,Offline failure timeline,evidence mtime Nov16 UTC,"1 state,16 reused candidates",A; sarah/extended-task-diagnostics;results/failure_timeline
+E07,Paired continuation,manifest mtime Nov16 UTC,"1 endpoint,1 continuation seed,2 arms",A; sarah/extended-task-diagnostics;results/paired_continuation
+E08,Action-MPPI development sweep,report:Nov12,"8 scenes,8 episodes/config,4 variants plus baseline",B; jilu/planner-tuning:docs/experiments/mppi_report.md
+E09,Action-MPPI held-out confirmation,report:Nov12,16 scenes x3 seeds;48 pairs/96 episodes,B; same MPPI report
+E10,16-vs-32 candidate budget,report:Nov12,"same16 scenes,seed0,16 pairs;baseline reused",B; same MPPI report
+E11,Sequential subgoal scoring,Nov17 commit/artifacts,"5 scenes,seed0,5 pairs/10 episodes",A; sarah/sequential-scoring;results/sequential_subgoals_v1

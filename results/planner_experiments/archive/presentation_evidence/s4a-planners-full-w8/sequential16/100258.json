@@ -1,0 +1,16 @@
+{
+  "scene_seed": 100258,
+  "success": false,
+  "steps": 1795,
+  "max_placed": 0,
+  "goal_index": 3,
+  "goals": 19,
+  "final_count": 0,
+  "first_placement_step": null,
+  "ground_falls": 0,
+  "grasp_steps": 95,
+  "lifted_steps": 46,
+  "stage_steps": [],
+  "agent_s": 92.2,
+  "seconds": 214.6
+}

@@ -1,0 +1,48 @@
+{
+  "state": "s100038-r2-t00680-timing",
+  "scene": 100038,
+  "initial_count": 1,
+  "step": 680,
+  "elapsed_seconds": 43.021869639000215,
+  "selection": {
+    "kind": "before_recorded_higher_count_state",
+    "source_state": "s100038-r2-t00695",
+    "source_sha256": "dd43d17e781f6cb2c75bb0d7ca09e88af77c0bb847091d470fa19ba6310b2a4e",
+    "source_step": 695,
+    "source_count": 2,
+    "offset_control_steps": -15,
+    "sampling_protocol": "fresh_diagnostic_seed_at_replayed_prefix",
+    "candidate_seed": 1564796502158884466
+  },
+  "placement_timing": {
+    "source_state": "s100038-r2-t00695",
+    "source_sha256": "dd43d17e781f6cb2c75bb0d7ca09e88af77c0bb847091d470fa19ba6310b2a4e",
+    "scene": 100038,
+    "sample_seed": 2,
+    "source_step": 695,
+    "target_step": 680,
+    "initial_count": 1,
+    "event_step": 692,
+    "event_count": 2,
+    "lead_seconds": 1.2,
+    "observed_post_transition_steps": 4,
+    "transition_right_censored": true,
+    "object": 2,
+    "placement_phase": "touch",
+    "hand_contacts": 1,
+    "lifted": false,
+    "horizontal_distance_m": 0.020188694643723835,
+    "bottom_to_tower_top_m": -5.9409744035718304e-05,
+    "supported_by": [
+      1
+    ],
+    "event_hand_contacts": 0,
+    "event_supported_by": [
+      1
+    ],
+    "endpoint_replay_exact": true,
+    "method": "one_second_before_connected_tower_count_increase_five_steps_or_archive_end",
+    "near_support": true
+  },
+  "independent_replay_exact": true
+}

@@ -1,0 +1,102 @@
+{
+  "schema": "stack-diagnostics-v1",
+  "state_sha256": "5f1c690573078da6b66aad4d5a063e98e311195d4216451f577cbcd633bf91e4",
+  "replay_order_verified": true,
+  "state": {
+    "initial_count": 0,
+    "horizon_blocks": 2,
+    "candidates": 2,
+    "model_index": 1,
+    "goal_oracle_index": 1,
+    "task_oracle_index": 0,
+    "model_ties": [
+      1
+    ],
+    "model_goal_oracle_overlap": true,
+    "model_task_oracle_overlap": true,
+    "goal_oracle_ties": [
+      1
+    ],
+    "task_oracle_ties": [
+      0,
+      1
+    ],
+    "goal_agreement": true,
+    "task_agreement": true,
+    "goal_oracles_share_task_best": true,
+    "goal_selected_task_count": 0,
+    "selected_goal_distance": 43.841304779052734,
+    "oracle_goal_distance": 43.841304779052734,
+    "goal_regret": 0.0,
+    "selected_task_count": 0,
+    "oracle_task_count": 0,
+    "task_regret": 0,
+    "improving_count": 0,
+    "improving_fraction": 0.0,
+    "any_improvement": false,
+    "final_mse": 0.0013099606148898602,
+    "mean_mse": 0.001615205081179738,
+    "ranking_correlation": 0.9999999999999999,
+    "mse_by_step": [
+      0.001920449547469616,
+      0.0013099606148898602
+    ],
+    "id": "s100035-r0-t00010",
+    "scene": 100035,
+    "sample_seed": 0,
+    "step": 10,
+    "goal_index": 0
+  },
+  "candidates": [
+    {
+      "candidate": 0,
+      "predicted_goal_distance": 42.44875717163086,
+      "actual_goal_distance": 44.05036163330078,
+      "predicted_rank": 1.0,
+      "actual_rank": 1.0,
+      "final_mse": 0.0011647901264950633,
+      "mean_mse": 0.0016075035091489553,
+      "mse_by_step": [
+        0.002050217008218169,
+        0.0011647901264950633
+      ],
+      "final_count": 0,
+      "maximum_count": 0,
+      "minimum_count": 0,
+      "count_loss": false,
+      "final_height_m": 0.0,
+      "maximum_height_m": 0.0,
+      "improves": false,
+      "state_id": "s100035-r0-t00010",
+      "scene": 100035,
+      "initial_count": 0,
+      "final_initial_members_retained": 0,
+      "minimum_initial_members_retained": 0
+    },
+    {
+      "candidate": 1,
+      "predicted_goal_distance": 42.43815612792969,
+      "actual_goal_distance": 43.841304779052734,
+      "predicted_rank": 0.0,
+      "actual_rank": 0.0,
+      "final_mse": 0.001455131103284657,
+      "mean_mse": 0.0016229066532105207,
+      "mse_by_step": [
+        0.0017906822031363845,
+        0.001455131103284657
+      ],
+      "final_count": 0,
+      "maximum_count": 0,
+      "minimum_count": 0,
+      "count_loss": false,
+      "final_height_m": 0.0,
+      "maximum_height_m": 0.0,
+      "improves": false,
+      "state_id": "s100035-r0-t00010",
+      "scene": 100035,
+      "initial_count": 0,
+      "final_initial_members_retained": 0,
+      "minimum_initial_members_retained": 0
+    }
+  ]
+}

@@ -1,0 +1,480 @@
+test_episode_limits_work_without_raw_manifest (test_assignment.AgentAndPolicyModules.test_episode_limits_work_without_raw_manifest) ... ok
+test_finetune_reload_picks_up_shards_that_become_readable (test_assignment.AgentAndPolicyModules.test_finetune_reload_picks_up_shards_that_become_readable) ... skipping unreadable shard /tmp/tmpshkxhhs5/train-r001-00000.npz: This file contains pickled (object) data. If you trust the file you can load it unsafely using the `allow_pickle=` keyword argument or `pickle.load()`.
+ok
+test_goal_reset_reseeds_and_sets_switch_gaps (test_assignment.AgentAndPolicyModules.test_goal_reset_reseeds_and_sets_switch_gaps) ... ok
+test_goal_reset_validates_before_changing_state (test_assignment.AgentAndPolicyModules.test_goal_reset_validates_before_changing_state) ... ok
+test_modules_import (test_assignment.AgentAndPolicyModules.test_modules_import) ... ok
+test_reset_seed_makes_samples_independent_of_history (test_assignment.AgentAndPolicyModules.test_reset_seed_makes_samples_independent_of_history) ... ok
+test_script_functions_pickle_for_worker_processes (test_assignment.ScriptLoading.test_script_functions_pickle_for_worker_processes) ... ok
+test_stage_entrypoints_exist_and_import (test_assignment.ScriptLoading.test_stage_entrypoints_exist_and_import) ... ok
+test_deadline_has_no_success_override (test_box_stacking.BoxStacking.test_deadline_has_no_success_override) ... ok
+test_heavy_tall_box_full_physics_and_no_state_writes (test_box_stacking.BoxStacking.test_heavy_tall_box_full_physics_and_no_state_writes) ... ok
+test_same_footprint_two_heights_and_materials (test_box_stacking.BoxStacking.test_same_footprint_two_heights_and_materials) ... ok
+test_exact_arrays_and_unequal_shard_sampling (test_colab_world_model.MappedDataTest.test_exact_arrays_and_unequal_shard_sampling) ... ok
+test_goal_frames_are_mapped_without_changing_values (test_colab_world_model.MappedDataTest.test_goal_frames_are_mapped_without_changing_values) ... ok
+test_indexed_rows_preserve_multidimensional_indexing (test_colab_world_model.MappedDataTest.test_indexed_rows_preserve_multidimensional_indexing) ... ok
+test_missing_member_fails_instead_of_changing_distribution (test_colab_world_model.MappedDataTest.test_missing_member_fails_instead_of_changing_distribution) ... ok
+test_all_corrupt_generations_fail_loudly (test_colab_world_model.RecoveryTest.test_all_corrupt_generations_fail_loudly) ... ok
+test_corrupt_newest_falls_back_to_committed_previous (test_colab_world_model.RecoveryTest.test_corrupt_newest_falls_back_to_committed_previous) ... Recovered step 50 after: ['step-000100-6a37849bdaca47608bd1ce425126dda6.json: checkpoint hash mismatch']
+ok
+test_failed_atomic_replace_preserves_previous_file (test_colab_world_model.RecoveryTest.test_failed_atomic_replace_preserves_previous_file) ... ok
+test_receipt_order_survives_archive_timestamp_changes (test_colab_world_model.RecoveryTest.test_receipt_order_survives_archive_timestamp_changes) ... ok
+test_rng_optimizer_and_scheduler_payloads_round_trip (test_colab_world_model.RecoveryTest.test_rng_optimizer_and_scheduler_payloads_round_trip) ... ok
+test_uncommitted_files_are_ignored_and_two_generations_retained (test_colab_world_model.RecoveryTest.test_uncommitted_files_are_ignored_and_two_generations_retained) ... ok
+test_batch_definitions_cover_each_variant_once (test_colab_world_model.WorkflowTest.test_batch_definitions_cover_each_variant_once) ... ok
+test_completed_endpoint_is_not_overwritten_after_recovery_loss (test_colab_world_model.WorkflowTest.test_completed_endpoint_is_not_overwritten_after_recovery_loss) ... ok
+test_completed_run_skips_subprocess (test_colab_world_model.WorkflowTest.test_completed_run_skips_subprocess) ... ok
+test_configuration_cannot_change_after_creation (test_colab_world_model.WorkflowTest.test_configuration_cannot_change_after_creation) ... ok
+test_equal_compute_rejects_cross_hardware_benchmark (test_colab_world_model.WorkflowTest.test_equal_compute_rejects_cross_hardware_benchmark) ... ok
+test_failure_stops_batch_without_launching_another_variant (test_colab_world_model.WorkflowTest.test_failure_stops_batch_without_launching_another_variant) ... ok
+test_import_rejects_path_traversal_and_existing_destination (test_colab_world_model.WorkflowTest.test_import_rejects_path_traversal_and_existing_destination) ... ok
+test_notebook_is_unexecuted_and_dangerous_cells_have_fresh_gates (test_colab_world_model.WorkflowTest.test_notebook_is_unexecuted_and_dangerous_cells_have_fresh_gates) ... ok
+test_partial_evaluations_always_get_fresh_outputs (test_colab_world_model.WorkflowTest.test_partial_evaluations_always_get_fresh_outputs) ... ok
+test_setup_deduplicates_protected_stack_and_excludes_packaging (test_colab_world_model.WorkflowTest.test_setup_deduplicates_protected_stack_and_excludes_packaging) ... ok
+test_candidate_counts_and_indices (test_elite_noise.Tests.test_candidate_counts_and_indices) ... ok
+test_control_diagnostic_never_changes_the_planner (test_elite_noise.Tests.test_control_diagnostic_never_changes_the_planner) ... ok
+test_decode_matches_policy_sample_for_lag (test_elite_noise.Tests.test_decode_matches_policy_sample_for_lag) ... ok
+test_disabled_refinement_is_exact_best_of_n_baseline (test_elite_noise.Tests.test_disabled_refinement_is_exact_best_of_n_baseline) ... ok
+test_elites_are_the_lowest_baseline_cost_initial_samples (test_elite_noise.Tests.test_elites_are_the_lowest_baseline_cost_initial_samples) ... ok
+test_every_candidate_is_a_decoded_policy_output_and_no_action_perturbation (test_elite_noise.Tests.test_every_candidate_is_a_decoded_policy_output_and_no_action_perturbation) ... ok
+test_invalid_sigma_rejected (test_elite_noise.Tests.test_invalid_sigma_rejected) ... ok
+test_nonfinite_scores_cannot_be_selected (test_elite_noise.Tests.test_nonfinite_scores_cannot_be_selected) ... ok
+test_originals_remain_eligible_and_final_score_not_worse (test_elite_noise.Tests.test_originals_remain_eligible_and_final_score_not_worse) ... ok
+test_refinement_is_around_each_elite_not_their_average (test_elite_noise.Tests.test_refinement_is_around_each_elite_not_their_average) ... ok
+test_scores_aligned_with_candidates (test_elite_noise.Tests.test_scores_aligned_with_candidates) ... ok
+test_weights_unchanged_and_reproducible (test_elite_noise.Tests.test_weights_unchanged_and_reproducible) ... ok
+test_command_has_official_arguments (test_final_evaluation.FinalEvaluation.test_command_has_official_arguments) ... ok
+test_compute_ratio_uses_official_planner_on_same_gpu_only (test_final_evaluation.FinalEvaluation.test_compute_ratio_uses_official_planner_on_same_gpu_only) ... ok
+test_mixed_timing_sources_are_not_pooled (test_final_evaluation.FinalEvaluation.test_mixed_timing_sources_are_not_pooled) ... ok
+test_no_baseline_means_no_ratio (test_final_evaluation.FinalEvaluation.test_no_baseline_means_no_ratio) ... ok
+test_official_scene_list (test_final_evaluation.FinalEvaluation.test_official_scene_list) ... ok
+test_points (test_final_evaluation.FinalEvaluation.test_points) ... ok
+test_protocol_problems (test_final_evaluation.FinalEvaluation.test_protocol_problems) ... ok
+test_registry (test_final_evaluation.FinalEvaluation.test_registry) ... ok
+test_resume_detects_completed_seeds_and_refuses_foreign_or_corrupt (test_final_evaluation.FinalEvaluation.test_resume_detects_completed_seeds_and_refuses_foreign_or_corrupt) ... ok
+test_worker_recommendation_is_bounded (test_final_evaluation.FinalEvaluation.test_worker_recommendation_is_bounded) ... ok
+test_wrong_or_missing_checkpoint_hash (test_final_evaluation.FinalEvaluation.test_wrong_or_missing_checkpoint_hash) ... ok
+test_deadline_interrupts_controller (test_mixed_feedback.MixedFeedback.test_deadline_interrupts_controller) ... ok
+test_four_shapes_remain_stable_after_hand_withdrawal (test_mixed_feedback.MixedFeedback.test_four_shapes_remain_stable_after_hand_withdrawal) ... ok
+test_airborne_or_unconnected_object_does_not_increase_score (test_mixed_stacking.MixedHeight.test_airborne_or_unconnected_object_does_not_increase_score) ... ok
+test_contact_disappearing_during_window_is_not_persistent (test_mixed_stacking.MixedHeight.test_contact_disappearing_during_window_is_not_persistent) ... ok
+test_falling_and_slow_drift_are_not_stable (test_mixed_stacking.MixedHeight.test_falling_and_slow_drift_are_not_stable) ... ok
+test_full_window_required (test_mixed_stacking.MixedHeight.test_full_window_required) ... ok
+test_hand_touch_disqualifies_connected_structure (test_mixed_stacking.MixedHeight.test_hand_touch_disqualifies_connected_structure) ... ok
+test_past_height_cannot_be_banked (test_mixed_stacking.MixedHeight.test_past_height_cannot_be_banked) ... ok
+test_physical_height_allows_offset_without_cube_alignment_gate (test_mixed_stacking.MixedHeight.test_physical_height_allows_offset_without_cube_alignment_gate) ... ok
+test_single_tall_object_is_a_valid_solution (test_mixed_stacking.MixedHeight.test_single_tall_object_is_a_valid_solution) ... ok
+test_supply_area_and_ground_are_not_scored (test_mixed_stacking.MixedHeight.test_supply_area_and_ground_are_not_scored) ... ok
+test_bad_configuration (test_mixed_stacking.MixedPhysics.test_bad_configuration) ... ok
+test_seed_roundtrip_and_fixed_color_material_mapping (test_mixed_stacking.MixedPhysics.test_seed_roundtrip_and_fixed_color_material_mapping) ... ok
+test_shape_volumes_and_tilted_bounds (test_mixed_stacking.MixedPhysics.test_shape_volumes_and_tilted_bounds) ... ok
+test_timeout_stop_and_reset (test_mixed_stacking.MixedPhysics.test_timeout_stop_and_reset) ... ok
+test_candidates_are_clamped_to_raw_action_bounds (test_mppi.MPPIAgentTests.test_candidates_are_clamped_to_raw_action_bounds) ... ok
+test_evaluator_accepts_mppi_and_requires_goals (test_mppi.MPPIAgentTests.test_evaluator_accepts_mppi_and_requires_goals) ... ok
+test_mppi_improves_on_best_policy_sample (test_mppi.MPPIAgentTests.test_mppi_improves_on_best_policy_sample) ... ok
+test_noise_has_requested_scale (test_mppi.MPPIAgentTests.test_noise_has_requested_scale) ... ok
+test_rejects_unknown_select (test_mppi.MPPIAgentTests.test_rejects_unknown_select) ... ok
+test_same_seed_gives_identical_actions (test_mppi.MPPIAgentTests.test_same_seed_gives_identical_actions) ... ok
+test_step_returns_one_clipped_block (test_mppi.MPPIAgentTests.test_step_returns_one_clipped_block) ... ok
+test_weights_are_normalized_and_sharpen_with_small_lambda (test_mppi.MPPIAgentTests.test_weights_are_normalized_and_sharpen_with_small_lambda) ... ok
+test_contact_and_alignment_both_required (test_multicube.TowerLabels.test_contact_and_alignment_both_required) ... ok
+test_displaced_or_airborne_base_does_not_count (test_multicube.TowerLabels.test_displaced_or_airborne_base_does_not_count) ... ok
+test_falling_top_does_not_count (test_multicube.TowerLabels.test_falling_top_does_not_count) ... ok
+test_free_body_dimensions_and_no_hand_misclassification (test_multicube.TowerLabels.test_free_body_dimensions_and_no_hand_misclassification) ... ok
+test_hand_supported_top_does_not_count (test_multicube.TowerLabels.test_hand_supported_top_does_not_count) ... ok
+test_layers_can_use_different_pickup_order (test_multicube.TowerLabels.test_layers_can_use_different_pickup_order) ... ok
+test_requires_full_two_seconds (test_multicube.TowerLabels.test_requires_full_two_seconds) ... ok
+test_stable_three_layers (test_multicube.TowerLabels.test_stable_three_layers) ... ok
+test_tilted_top_does_not_count (test_multicube.TowerLabels.test_tilted_top_does_not_count) ... ok
+test_evaluator_accepts_mppi_noise (test_noise_mppi.NoiseMPPITests.test_evaluator_accepts_mppi_noise) ... ok
+test_iters_zero_is_best_of_n (test_noise_mppi.NoiseMPPITests.test_iters_zero_is_best_of_n) ... ok
+test_rejects_unknown_select (test_noise_mppi.NoiseMPPITests.test_rejects_unknown_select) ... ok
+test_search_improves_on_best_policy_sample (test_noise_mppi.NoiseMPPITests.test_search_improves_on_best_policy_sample) ... ok
+test_step_returns_one_clipped_block_and_is_deterministic (test_noise_mppi.NoiseMPPITests.test_step_returns_one_clipped_block_and_is_deterministic) ... ok
+test_decode_reproduces_policy_sample_from_the_same_noise (test_noise_mppi.PolicySamplingTests.test_decode_reproduces_policy_sample_from_the_same_noise) ... ok
+test_policy_amp_false_matches_plain_sampling (test_noise_mppi.PolicySamplingTests.test_policy_amp_false_matches_plain_sampling) ... ok
+test_agent_passes_scale (test_noise_scale.NoiseScaleTest.test_agent_passes_scale) ... ok
+test_default_is_bit_identical (test_noise_scale.NoiseScaleTest.test_default_is_bit_identical) ... ok
+test_scale_multiplies_start_noise (test_noise_scale.NoiseScaleTest.test_scale_multiplies_start_noise)
+With 0 solver steps the output is the start noise itself, so it must scale exactly. ... ok
+test_smaller_noise_reduces_spread (test_noise_scale.NoiseScaleTest.test_smaller_noise_reduces_spread) ... ok
+test_zero_is_deterministic_and_seed_free (test_noise_scale.NoiseScaleTest.test_zero_is_deterministic_and_seed_free) ... ok
+test_extra_data_paths_are_serializable (test_policy_data.ArgsJsonTest.test_extra_data_paths_are_serializable) ... ok
+test_bias_makes_duplicated_frames_exact (test_policy_data.InitTest.test_bias_makes_duplicated_frames_exact)
+With obs_logit_bias = -log 3, three identical frames give exactly the c1 velocity; ... /home/sarah/projects/cis6280-final-project/.worktrees/final-submission/tests/test_policy_data.py:202: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  diffs[bias] = float((c3(z.expand(-1, 3, -1), x, t)-ref).abs().max())
+ok
+test_pos_expansion (test_policy_data.InitTest.test_pos_expansion) ... ok
+test_shape_mismatch_is_rejected (test_policy_data.InitTest.test_shape_mismatch_is_rejected) ... ok
+test_context_never_crosses_episodes (test_policy_data.LoaderTest.test_context_never_crosses_episodes) ... ok
+test_matches_original_loader (test_policy_data.LoaderTest.test_matches_original_loader) ... ok
+test_packs_only_selected_episodes (test_policy_data.LoaderTest.test_packs_only_selected_episodes) ... ok
+test_success_only_keeps_all_val_demos (test_policy_data.LoaderTest.test_success_only_keeps_all_val_demos) ... ok
+test_weighted_groups (test_policy_data.LoaderTest.test_weighted_groups) ... ok
+test_error_in_thread_is_raised (test_policy_data.PrefetcherTest.test_error_in_thread_is_raised) ... ok
+test_extra_data_and_success_only_run_json (test_policy_data.ResumeTest.test_extra_data_and_success_only_run_json) ... ok
+test_resume_matches_uninterrupted (test_policy_data.ResumeTest.test_resume_matches_uninterrupted) ... ok
+test_all_errors_are_bounded_and_resume_does_not_repeat (test_recording_v2.CollectorCLI.test_all_errors_are_bounded_and_resume_does_not_repeat) ... ok
+test_error_preserves_valid_prefix_and_is_not_retried (test_recording_v2.RecordingRecovery.test_error_preserves_valid_prefix_and_is_not_retried) ... ok
+test_initialization_error_is_audited (test_recording_v2.RecordingRecovery.test_initialization_error_is_audited) ... ok
+test_metadata_roundtrip_and_low_wrist_withdrawal (test_recording_v2.RecordingRecovery.test_metadata_roundtrip_and_low_wrist_withdrawal) ... ok
+test_extra_invalid_lower_support_blocks_upper (test_recording_v2.SupportScore.test_extra_invalid_lower_support_blocks_upper) ... ok
+test_falling_top_preserves_base_but_invalid_support_excludes_upper (test_recording_v2.SupportScore.test_falling_top_preserves_base_but_invalid_support_excludes_upper) ... ok
+test_incidental_outside_contact_preserves_tower (test_recording_v2.SupportScore.test_incidental_outside_contact_preserves_tower) ... ok
+test_isolated_roots_are_not_a_full_stack (test_recording_v2.SupportScore.test_isolated_roots_are_not_a_full_stack) ... ok
+test_lateral_contact_and_temporary_support_cannot_support_upper (test_recording_v2.SupportScore.test_lateral_contact_and_temporary_support_cannot_support_upper) ... ok
+test_three_frame_scaled_decode_matches_policy (test_s4a_planner_compatibility.S4ACompatibility.test_three_frame_scaled_decode_matches_policy) ... ok
+test_arrival_beats_future_only (test_sequential_planning.SequentialTests.test_arrival_beats_future_only) ... ok
+test_baseline_terminal_score (test_sequential_planning.SequentialTests.test_baseline_terminal_score) ... ok
+test_final_goal_prefers_arrival_then_terminal (test_sequential_planning.SequentialTests.test_final_goal_prefers_arrival_then_terminal) ... ok
+test_last_step_arrival_has_zero_progress (test_sequential_planning.SequentialTests.test_last_step_arrival_has_zero_progress) ... ok
+test_no_arrival_uses_terminal (test_sequential_planning.SequentialTests.test_no_arrival_uses_terminal) ... ok
+test_nonfinite_excluded_and_all_invalid_raises (test_sequential_planning.SequentialTests.test_nonfinite_excluded_and_all_invalid_raises) ... ok
+test_post_arrival_progress (test_sequential_planning.SequentialTests.test_post_arrival_progress) ... ok
+test_prearrival_progress_not_rewarded (test_sequential_planning.SequentialTests.test_prearrival_progress_not_rewarded) ... ok
+test_predicted_arrival_does_not_advance_real_index (test_sequential_planning.SequentialTests.test_predicted_arrival_does_not_advance_real_index) ... ok
+test_progress_normalization_and_last_step (test_sequential_planning.SequentialTests.test_progress_normalization_and_last_step) ... ok
+test_real_satisfied_goals_use_inherited_progression (test_sequential_planning.SequentialTests.test_real_satisfied_goals_use_inherited_progression) ... ok
+test_single_step_and_ties (test_sequential_planning.SequentialTests.test_single_step_and_ties) ... ok
+test_step_samples_and_rolls_once_preserves_execution (test_sequential_planning.SequentialTests.test_step_samples_and_rolls_once_preserves_execution) ... ok
+test_strict_threshold_and_zero_gap (test_sequential_planning.SequentialTests.test_strict_threshold_and_zero_gap) ... ok
+test_collector_condition_parsing (test_stacking_signals.StackingSignals.test_collector_condition_parsing) ... ok
+test_events_placement_drop_and_collapse (test_stacking_signals.StackingSignals.test_events_placement_drop_and_collapse) ... ok
+test_noise_log_uniform_sigma_and_zero_fraction (test_stacking_signals.StackingSignals.test_noise_log_uniform_sigma_and_zero_fraction) ... ok
+test_noise_parse_and_statistics (test_stacking_signals.StackingSignals.test_noise_parse_and_statistics) ... ok
+test_scene_split_is_fixed_and_proportional (test_stacking_signals.StackingSignals.test_scene_split_is_fixed_and_proportional) ... ok
+test_structure_requires_goal_zone_support_and_free_hands (test_stacking_signals.StackingSignals.test_structure_requires_goal_zone_support_and_free_hands) ... ok
+test_tower_counts_only_one_connected_structure (test_stacking_signals.StackingSignals.test_tower_counts_only_one_connected_structure) ... ok
+test_geometry_and_mass_change_without_changing_v1 (test_varied_boxes.VariedBoxes.test_geometry_and_mass_change_without_changing_v1) ... ok
+test_intervention_changes_actions_without_direct_state_mutation (test_varied_boxes.VariedBoxes.test_intervention_changes_actions_without_direct_state_mutation) ... ok
+test_paired_initial_state_and_distinct_order (test_varied_boxes.VariedBoxes.test_paired_initial_state_and_distinct_order) ... ok
+test_scene_pairs_never_cross_splits (test_varied_boxes.VariedBoxes.test_scene_pairs_never_cross_splits) ... ok
+test_junk_files_are_recognised (test_wm_local.RecoverTests.test_junk_files_are_recognised) ... ok
+test_unsafe_zip_member_is_refused (test_wm_local.RecoverTests.test_unsafe_zip_member_is_refused) ... ok
+test_zip_parts_merge_and_conflicts_are_refused (test_wm_local.RecoverTests.test_zip_parts_merge_and_conflicts_are_refused) ... ok
+test_zip_prefix_handles_drive_and_export_layouts (test_wm_local.RecoverTests.test_zip_prefix_handles_drive_and_export_layouts) ... ok
+test_batches_cover_exactly_the_remaining_variants (test_wm_local.SchedulingTests.test_batches_cover_exactly_the_remaining_variants) ... ok
+test_metrics_report_requested_quantities (test_wm_local.StatisticsTests.test_metrics_report_requested_quantities) ... ok
+test_paired_bootstrap_and_win_tie_loss (test_wm_local.StatisticsTests.test_paired_bootstrap_and_win_tie_loss) ... ok
+test_compute_excludes_teacher (test_wm_overnight.OvernightRuleTests.test_compute_excludes_teacher) ... ok
+test_equal_results_prefer_policy (test_wm_overnight.OvernightRuleTests.test_equal_results_prefer_policy) ... ok
+test_no_eligible_choice_stops (test_wm_overnight.OvernightRuleTests.test_no_eligible_choice_stops) ... ok
+test_paired_counts_and_direction (test_wm_overnight.OvernightRuleTests.test_paired_counts_and_direction) ... ok
+test_teacher_must_improve_both_subsets (test_wm_overnight.OvernightRuleTests.test_teacher_must_improve_both_subsets) ... ok
+test_teacher_selected_when_convincing_and_affordable (test_wm_overnight.OvernightRuleTests.test_teacher_selected_when_convincing_and_affordable) ... ok
+test_unmatched_episode_sets_are_rejected (test_wm_overnight.OvernightRuleTests.test_unmatched_episode_sets_are_rejected) ... ok
+test_protocol_repair_preserves_original_and_rejects_scientific_changes (test_wm_overnight.ProvenanceRecoveryTests.test_protocol_repair_preserves_original_and_rejects_scientific_changes) ... ok
+test_recovery_requires_log_receipt_and_matching_summary (test_wm_overnight.ProvenanceRecoveryTests.test_recovery_requires_log_receipt_and_matching_summary) ... ok
+test_padding_and_single_frame_equivalence (test_wm_strategies.CollectionPolicyContextTest.test_padding_and_single_frame_equivalence) ... ok
+test_cpu_store_matches_gpu_store (test_wm_strategies.CpuStoreTest.test_cpu_store_matches_gpu_store) ... ok
+test_add_noise_endpoints (test_wm_strategies.DiffusionForcingTest.test_add_noise_endpoints) ... ok
+test_fresh_noise_embedding_preserves_the_baseline (test_wm_strategies.DiffusionForcingTest.test_fresh_noise_embedding_preserves_the_baseline) ... ok
+test_level_conditioning_is_used_after_training (test_wm_strategies.DiffusionForcingTest.test_level_conditioning_is_used_after_training) ... ok
+test_levels_are_independent_per_token (test_wm_strategies.DiffusionForcingTest.test_levels_are_independent_per_token) ... ok
+test_noise_changes_the_loss (test_wm_strategies.DiffusionForcingTest.test_noise_changes_the_loss) ... ok
+test_requires_noise_conditioning (test_wm_strategies.DiffusionForcingTest.test_requires_noise_conditioning) ... ok
+test_rollout_tags_predicted_tokens (test_wm_strategies.DiffusionForcingTest.test_rollout_tags_predicted_tokens) ... ok
+test_zero_noise_equals_teacher_forcing (test_wm_strategies.DiffusionForcingTest.test_zero_noise_equals_teacher_forcing) ... ok
+test_checkpoint_round_trip (test_wm_strategies.FullDiffusionForcingTest.test_checkpoint_round_trip) ... ok
+test_fresh_model_rolls_out_like_the_baseline (test_wm_strategies.FullDiffusionForcingTest.test_fresh_model_rolls_out_like_the_baseline) ... ok
+test_loss_uses_noisy_targets_and_trains_target_inputs (test_wm_strategies.FullDiffusionForcingTest.test_loss_uses_noisy_targets_and_trains_target_inputs) ... ok
+test_requires_target_conditioning (test_wm_strategies.FullDiffusionForcingTest.test_requires_target_conditioning) ... ok
+test_sampler_conditions_on_known_tokens_and_a_decreasing_level (test_wm_strategies.FullDiffusionForcingTest.test_sampler_conditions_on_known_tokens_and_a_decreasing_level) ... ok
+test_checkpoints_round_trip_and_old_configs_load (test_wm_strategies.ModelTest.test_checkpoints_round_trip_and_old_configs_load) ... ok
+test_only_predictor_side_is_trained (test_wm_strategies.ModelTest.test_only_predictor_side_is_trained) ... ok
+test_objectives_resume_exactly (test_wm_strategies.ObjectiveCLITest.test_objectives_resume_exactly) ... Skip completed self: 1000 steps
+group variant steps select_step train_minutes h1 h4 h16 mean agree pairwise regret
+equal-steps self 1000 - 0.0 - - - - - - -
+Assigned batch finished. No other batch will launch.
+Skip incomplete teacher
+Skip incomplete scheduled-cosine
+Skip incomplete scheduled-const50
+Skip incomplete scheduled-sigmoid
+Skip incomplete diffusion
+Skip incomplete diffusion-full
+Skip incomplete self-hlinear
+Skip incomplete self-hfinal
+Skip incomplete teacher-hlinear
+Skip incomplete self-rank
+Skip incomplete self-combined-0.1
+Skip incomplete self-combined-1
+Skip incomplete self-combined-pairwise
+Skip incomplete teacher-combined-1
+Fresh report: /tmp/tmp2dmmegas/reports/equal-steps-screen-select-20261215T004845Z-15919c16
+Skip incomplete teacher
+Skip incomplete scheduled-cosine
+Skip incomplete scheduled-const50
+Skip incomplete scheduled-sigmoid
+Skip incomplete diffusion
+Skip incomplete diffusion-full
+Skip incomplete self-hlinear
+Skip incomplete self-hfinal
+Skip incomplete teacher-hlinear
+Skip incomplete self-rank
+Skip incomplete self-combined-0.1
+Skip incomplete self-combined-1
+Skip incomplete self-combined-pairwise
+Skip incomplete teacher-combined-1
+Fresh report: /tmp/tmp2dmmegas/reports/equal-steps-screen-select-20261215T004845Z-450225d6
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0693, "train_s": 0.07, "loss": 1.4334368705749512, "h1": 1.1196140050888062, "hlast": 1.083351492881775, "grad": 1.8714672327041626, "pred_loss": 1.084985375404358, "rank_loss": 0.6969029903411865}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0989, "train_s": 0.13, "loss": 1.2220486402511597, "h1": 0.9636762738227844, "hlast": 0.7156038284301758, "grad": 2.0165607929229736, "pred_loss": 0.8745185732841492, "rank_loss": 0.695060133934021}
+{"step": 2, "eval": {"h1": 0.9446947574615479, "h4": 1.0287196636199951, "h16": 1.0287196636199951, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.944695, 1.034175, 0.995711, 1.02872], "final": 1.0287196636199951, "mean": 1.0008251667022705}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.135, "train_s": 0.2, "loss": 1.4062025547027588, "h1": 0.9991385340690613, "hlast": 1.0694822072982788, "grad": 1.9530937671661377, "pred_loss": 1.0518604516983032, "rank_loss": 0.7086841464042664}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.089, "train_s": 0.26, "loss": 1.3725683689117432, "h1": 0.6889622807502747, "hlast": 1.213819146156311, "grad": 4.51049280166626, "pred_loss": 1.0348700284957886, "rank_loss": 0.6753966808319092}
+{"step": 4, "eval": {"h1": 0.9423261284828186, "h4": 1.0276950597763062, "h16": 1.0276950597763062, "agree": 0.3333, "regret": 1.2977, "pairwise": 0.3889, "per_step": [0.942326, 1.032581, 0.992527, 1.027695], "final": 1.0276950597763062, "mean": 0.9987821578979492}, "saved": true}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0637, "train_s": 0.06, "loss": 1.4334368705749512, "h1": 1.1196140050888062, "hlast": 1.083351492881775, "grad": 1.8714672327041626, "pred_loss": 1.084985375404358, "rank_loss": 0.6969029903411865}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0984, "train_s": 0.13, "loss": 1.2220486402511597, "h1": 0.9636762738227844, "hlast": 0.7156038284301758, "grad": 2.0165607929229736, "pred_loss": 0.8745185732841492, "rank_loss": 0.695060133934021}
+{"step": 2, "eval": {"h1": 0.9446947574615479, "h4": 1.0287196636199951, "h16": 1.0287196636199951, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.944695, 1.034175, 0.995711, 1.02872], "final": 1.0287196636199951, "mean": 1.0008251667022705}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.128, "train_s": 0.19, "loss": 1.4062025547027588, "h1": 0.9991385340690613, "hlast": 1.0694822072982788, "grad": 1.9530937671661377, "pred_loss": 1.0518604516983032, "rank_loss": 0.7086841464042664}
+{"step": 3, "eval": {"h1": 0.9427773356437683, "h4": 1.0278462171554565, "h16": 1.0278462171554565, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.3333, "per_step": [0.942777, 1.032817, 0.993121, 1.027846], "final": 1.0278462171554565, "mean": 0.9991403818130493}, "saved": false}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0642, "train_s": 0.25, "loss": 1.3725683689117432, "h1": 0.6889622807502747, "hlast": 1.213819146156311, "grad": 4.51049280166626, "pred_loss": 1.0348700284957886, "rank_loss": 0.6753966808319092}
+{"step": 4, "eval": {"h1": 0.9423261284828186, "h4": 1.0276950597763062, "h16": 1.0276950597763062, "agree": 0.3333, "regret": 1.2977, "pairwise": 0.3889, "per_step": [0.942326, 1.032581, 0.992527, 1.027695], "final": 1.0276950597763062, "mean": 0.9987821578979492}, "saved": true}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.037, "train_s": 0.04, "loss": 0.6784116625785828, "h1": 1.0517600774765015, "hlast": 0.9754533171653748, "grad": 1.126970887184143, "rank_loss": 0.6784116625785828}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0857, "train_s": 0.08, "loss": 0.695397138595581, "h1": 1.0253757238388062, "hlast": 0.9329149723052979, "grad": 0.9530361890792847, "rank_loss": 0.695397138595581}
+{"step": 2, "eval": {"h1": 0.954845666885376, "h4": 1.0458003282546997, "h16": 1.0458003282546997, "agree": 0.1667, "regret": 1.3017, "pairwise": 0.3333, "per_step": [0.954846, 1.04721, 1.015728, 1.0458], "final": 1.0458003282546997, "mean": 1.015896201133728}, "saved": true}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.1198, "train_s": 0.13, "loss": 0.6706441640853882, "h1": 0.9347744584083557, "hlast": 1.0541629791259766, "grad": 2.033914089202881, "rank_loss": 0.6706441640853882}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0647, "train_s": 0.16, "loss": 0.765524685382843, "h1": 0.9831201434135437, "hlast": 1.014557123184204, "grad": 16.96958351135254, "rank_loss": 0.765524685382843}
+{"step": 4, "eval": {"h1": 0.9549097418785095, "h4": 1.0450905561447144, "h16": 1.0450905561447144, "agree": 0.1667, "regret": 1.3017, "pairwise": 0.3333, "per_step": [0.95491, 1.046491, 1.015001, 1.045091], "final": 1.0450905561447144, "mean": 1.0153731107711792}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0381, "train_s": 0.04, "loss": 0.6784116625785828, "h1": 1.0517600774765015, "hlast": 0.9754533171653748, "grad": 1.126970887184143, "rank_loss": 0.6784116625785828}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0603, "train_s": 0.08, "loss": 0.695397138595581, "h1": 1.0253757238388062, "hlast": 0.9329149723052979, "grad": 0.9530361890792847, "rank_loss": 0.695397138595581}
+{"step": 2, "eval": {"h1": 0.954845666885376, "h4": 1.0458003282546997, "h16": 1.0458003282546997, "agree": 0.1667, "regret": 1.3017, "pairwise": 0.3333, "per_step": [0.954846, 1.04721, 1.015728, 1.0458], "final": 1.0458003282546997, "mean": 1.015896201133728}, "saved": true}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.114, "train_s": 0.11, "loss": 0.6706441640853882, "h1": 0.9347744584083557, "hlast": 1.0541629791259766, "grad": 2.033914089202881, "rank_loss": 0.6706441640853882}
+{"step": 3, "eval": {"h1": 0.9549679160118103, "h4": 1.0454920530319214, "h16": 1.0454920530319214, "agree": 0.1667, "regret": 1.3017, "pairwise": 0.3333, "per_step": [0.954968, 1.046799, 1.015426, 1.045492], "final": 1.0454920530319214, "mean": 1.0156713724136353}, "saved": false}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0354, "train_s": 0.15, "loss": 0.765524685382843, "h1": 0.9831201434135437, "hlast": 1.014557123184204, "grad": 16.96958351135254, "rank_loss": 0.765524685382843}
+{"step": 4, "eval": {"h1": 0.9549097418785095, "h4": 1.0450905561447144, "h16": 1.0450905561447144, "agree": 0.1667, "regret": 1.3017, "pairwise": 0.3333, "per_step": [0.95491, 1.046491, 1.015001, 1.045091], "final": 1.0450905561447144, "mean": 1.0153731107711792}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0233, "train_s": 0.02, "loss": 1.0557957887649536, "h1": 1.1243449449539185, "hlast": 1.035622239112854, "grad": 1.6350806951522827, "pred_loss": 1.0557957887649536}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0589, "train_s": 0.04, "loss": 0.8728756904602051, "h1": 0.9664279818534851, "hlast": 0.7166183590888977, "grad": 1.855851650238037, "pred_loss": 0.8728756904602051}
+{"step": 2, "eval": {"h1": 0.9457587003707886, "h4": 1.0305402278900146, "h16": 1.0305402278900146, "agree": 0.0, "regret": 1.8804, "pairwise": 0.2778, "per_step": [0.945759, 1.039354, 0.998737, 1.03054], "final": 1.0305402278900146, "mean": 1.0035974979400635}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.0921, "train_s": 0.06, "loss": 1.0404525995254517, "h1": 0.9986639618873596, "hlast": 1.0463131666183472, "grad": 1.6060930490493774, "pred_loss": 1.0404525995254517}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0488, "train_s": 0.09, "loss": 1.0443893671035767, "h1": 0.6942903399467468, "hlast": 1.24327552318573, "grad": 2.1718287467956543, "pred_loss": 1.0443893671035767}
+{"step": 4, "eval": {"h1": 0.9434401392936707, "h4": 1.028747320175171, "h16": 1.028747320175171, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.3333, "per_step": [0.94344, 1.038512, 0.996185, 1.028747], "final": 1.028747320175171, "mean": 1.0017212629318237}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0205, "train_s": 0.02, "loss": 1.0557957887649536, "h1": 1.1243449449539185, "hlast": 1.035622239112854, "grad": 1.6350806951522827, "pred_loss": 1.0557957887649536}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0589, "train_s": 0.04, "loss": 0.8728756904602051, "h1": 0.9664279818534851, "hlast": 0.7166183590888977, "grad": 1.855851650238037, "pred_loss": 0.8728756904602051}
+{"step": 2, "eval": {"h1": 0.9457587003707886, "h4": 1.0305402278900146, "h16": 1.0305402278900146, "agree": 0.0, "regret": 1.8804, "pairwise": 0.2778, "per_step": [0.945759, 1.039354, 0.998737, 1.03054], "final": 1.0305402278900146, "mean": 1.0035974979400635}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.0871, "train_s": 0.06, "loss": 1.0404525995254517, "h1": 0.9986639618873596, "hlast": 1.0463131666183472, "grad": 1.6060930490493774, "pred_loss": 1.0404525995254517}
+{"step": 3, "eval": {"h1": 0.9439924955368042, "h4": 1.0290493965148926, "h16": 1.0290493965148926, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.2778, "per_step": [0.943992, 1.038764, 0.996794, 1.029049], "final": 1.0290493965148926, "mean": 1.0021498203277588}, "saved": false}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0205, "train_s": 0.08, "loss": 1.0443893671035767, "h1": 0.6942903399467468, "hlast": 1.24327552318573, "grad": 2.1718287467956543, "pred_loss": 1.0443893671035767}
+{"step": 4, "eval": {"h1": 0.9434401392936707, "h4": 1.028747320175171, "h16": 1.028747320175171, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.3333, "per_step": [0.94344, 1.038512, 0.996185, 1.028747], "final": 1.028747320175171, "mean": 1.0017212629318237}, "saved": false}
+ok
+test_ranking_objective_needs_self_forcing (test_wm_strategies.ObjectiveCLITest.test_ranking_objective_needs_self_forcing) ... usage: python -m unittest [-h] --strategy
+                          {teacher,self,scheduled,diffusion,diffusion-full}
+                          --data DATA --init INIT --goals GOALS --out OUT
+                          [--steps STEPS] [--budget {steps,time}]
+                          [--budget-seconds BUDGET_SECONDS]
+                          [--calibrate-steps CALIBRATE_STEPS]
+                          [--calibrate-only] [--batch BATCH] [--lr LR]
+                          [--warmup WARMUP] [--weight-decay WEIGHT_DECAY]
+                          [--horizon HORIZON] [--seed SEED]
+                          [--test-fraction TEST_FRACTION]
+                          [--log-every LOG_EVERY] [--eval-every EVAL_EVERY]
+                          [--save-every SAVE_EVERY] [--resume]
+                          [--stop-at STOP_AT] [--device DEVICE] [--durable]
+                          [--eval-chunk EVAL_CHUNK]
+                          [--data-device {gpu,cpu,mmap}]
+                          [--precision {auto,fp32}]
+                          [--objective {prediction,ranking,combined}]
+                          [--horizon-weight {uniform,linear,exp,final}]
+                          [--horizon-gamma HORIZON_GAMMA]
+                          [--rank-loss {listnet,pairwise}]
+                          [--rank-weight RANK_WEIGHT]
+                          [--rank-states RANK_STATES]
+                          [--rank-candidates RANK_CANDIDATES]
+                          [--rank-temperature RANK_TEMPERATURE]
+                          [--ss-schedule {constant,linear,cosine,sigmoid}]
+                          [--ss-start SS_START] [--ss-end SS_END]
+                          [--ss-initial SS_INITIAL] [--ss-final SS_FINAL]
+                          [--ss-detach] [--df-max-level DF_MAX_LEVEL]
+                          [--df-clean-prob DF_CLEAN_PROB]
+                          [--df-pred-level DF_PRED_LEVEL]
+                          [--df-sample-steps DF_SAMPLE_STEPS]
+python -m unittest: error: --objective ranking trains only through the open-loop ranking rollout; use --strategy self
+ok
+test_candidate_ranking_trains_only_the_predictor (test_wm_strategies.ObjectiveTest.test_candidate_ranking_trains_only_the_predictor) ... ok
+test_horizon_weights (test_wm_strategies.ObjectiveTest.test_horizon_weights) ... ok
+test_ranking_loss_prefers_the_true_order (test_wm_strategies.ObjectiveTest.test_ranking_loss_prefers_the_true_order) ... ok
+test_deterministic_checkpoints_omit_diffusion_fields (test_wm_strategies.PortableCheckpointTest.test_deterministic_checkpoints_omit_diffusion_fields) ... ok
+test_perfect_reversed_and_ties (test_wm_strategies.RankingMetricTest.test_perfect_reversed_and_ties) ... ok
+test_partition_is_deterministic_and_disjoint (test_wm_strategies.ScenePartitionTest.test_partition_is_deterministic_and_disjoint) ... ok
+test_linear_and_cosine_ramps (test_wm_strategies.ScheduleTest.test_linear_and_cosine_ramps) ... ok
+test_sigmoid_hits_endpoints_and_is_monotone (test_wm_strategies.ScheduleTest.test_sigmoid_hits_endpoints_and_is_monotone) ... ok
+test_window_bounds_and_constant (test_wm_strategies.ScheduleTest.test_window_bounds_and_constant) ... ok
+test_conditioning_sources_differ (test_wm_strategies.StrategyTest.test_conditioning_sources_differ)
+Teacher forcing conditions later steps on ground truth; self-forcing never does. ... ok
+test_constant_mixture_feeds_back_about_half (test_wm_strategies.StrategyTest.test_constant_mixture_feeds_back_about_half) ... ok
+test_detach_stops_gradient_through_fed_back_predictions (test_wm_strategies.StrategyTest.test_detach_stops_gradient_through_fed_back_predictions) ... ok
+test_scheduled_sampling_endpoints_and_mixture (test_wm_strategies.StrategyTest.test_scheduled_sampling_endpoints_and_mixture) ... ok
+test_self_forcing_reuses_finetune_rollout (test_wm_strategies.StrategyTest.test_self_forcing_reuses_finetune_rollout) ... ok
+test_shape_checks (test_wm_strategies.StrategyTest.test_shape_checks) ... ok
+test_teacher_forcing_equals_ground_truth_rollout (test_wm_strategies.StrategyTest.test_teacher_forcing_equals_ground_truth_rollout) ... ok
+test_calibrate_only_writes_nothing (test_wm_strategies.TrainCLITest.test_calibrate_only_writes_nothing) ... {"strategy": "teacher", "objective": "prediction", "batch": 3, "samples_per_s": 140.8, "sec_per_step": 0.021305838017724454, "calibrate_steps": 1, "device": "cpu", "gpu": null, "windows_per_step": 9, "sequential_predictor_calls": 1, "steps_for_seconds": {"3600.0": 168967, "14400.0": 675871, "43200.0": 2027613}}
+ok
+test_evaluation_cli_compares_baseline_and_variants (test_wm_strategies.TrainCLITest.test_evaluation_cli_compares_baseline_and_variants) ... {"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0234, "train_s": 0.02, "loss": 1.0692129135131836, "h1": 1.119214653968811, "hlast": 1.040589451789856, "grad": 1.693215012550354, "pred_loss": 1.0692129135131836}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0596, "train_s": 0.05, "loss": 0.9235994219779968, "h1": 0.9505608677864075, "hlast": 0.7170279026031494, "grad": 1.7672548294067383, "pred_loss": 0.9235994219779968}
+{"step": 2, "eval": {"h1": 0.9465025663375854, "h4": 1.030187726020813, "h16": 1.030187726020813, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.946503, 1.039443, 0.996002, 1.030188], "final": 1.030187726020813, "mean": 1.0030337572097778}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.092, "train_s": 0.07, "loss": 1.0578922033309937, "h1": 1.0487064123153687, "hlast": 1.0627694129943848, "grad": 1.5258545875549316, "pred_loss": 1.0578922033309937}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0481, "train_s": 0.09, "loss": 0.964083194732666, "h1": 0.6868889927864075, "hlast": 1.207394003868103, "grad": 1.6724567413330078, "pred_loss": 0.964083194732666}
+{"step": 4, "eval": {"h1": 0.9445502758026123, "h4": 1.0288605690002441, "h16": 1.0288605690002441, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.3333, "per_step": [0.94455, 1.039171, 0.993911, 1.028861], "final": 1.0288605690002441, "mean": 1.001623272895813}, "saved": false}
+{"baseline": {"h1": 1.0459997653961182, "h4": 0.9360977411270142, "h16": 0.9360977411270142, "agree": 0.2857, "regret": 0.7276, "pairwise": 0.5, "per_step": [1.046, 1.031981, 1.002528, 0.936098], "final": 0.9360977411270142, "mean": 1.0041513442993164, "path": "/tmp/tmp6nspucv8/init.pt", "strategy": "baseline", "step": null, "pred_level": null, "sample_steps": null}}
+{"df@0": {"h1": 1.038696050643921, "h4": 0.9323059320449829, "h16": 0.9323059320449829, "agree": 0.3571, "regret": 0.521, "pairwise": 0.5714, "per_step": [1.038696, 1.030545, 0.992545, 0.932306], "final": 0.9323059320449829, "mean": 0.9985229969024658, "path": "/tmp/tmp6nspucv8/df/final.pt", "strategy": "diffusion", "step": 4, "pred_level": 0.0, "sample_steps": null}}
+{"df@0.2": {"h1": 1.038696050643921, "h4": 0.9323059916496277, "h16": 0.9323059916496277, "agree": 0.3571, "regret": 0.521, "pairwise": 0.5714, "per_step": [1.038696, 1.030545, 0.992545, 0.932306], "final": 0.9323059916496277, "mean": 0.9985230565071106, "path": "/tmp/tmp6nspucv8/df/final.pt", "strategy": "diffusion", "step": 4, "pred_level": 0.2, "sample_steps": null}}
+ok
+test_rejects_train_val_scene_overlap (test_wm_strategies.TrainCLITest.test_rejects_train_val_scene_overlap) ... ok
+test_resume_reproduces_an_uninterrupted_run (test_wm_strategies.TrainCLITest.test_resume_reproduces_an_uninterrupted_run) ... | Model | h1 | h4 | h16 | mean | agree | pairwise | regret |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| baseline | 1.0460 | 0.9361 | 0.9361 | 1.0042 | 0.2857 | 0.5000 | 0.7276 |
+| df@0 | 1.0387 | 0.9323 | 0.9323 | 0.9985 | 0.3571 | 0.5714 | 0.5210 |
+| df@0.2 | 1.0387 | 0.9323 | 0.9323 | 0.9985 | 0.3571 | 0.5714 | 0.5210 |
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0367, "train_s": 0.04, "loss": 1.0667747259140015, "h1": 1.1243449449539185, "hlast": 1.035622239112854, "grad": 1.6056621074676514, "pred_loss": 1.0667747259140015}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0477, "train_s": 0.06, "loss": 0.9093875288963318, "h1": 0.9672299027442932, "hlast": 0.7169297337532043, "grad": 1.823948621749878, "pred_loss": 0.9093875288963318}
+{"step": 2, "eval": {"h1": 0.9461853504180908, "h4": 1.030881643295288, "h16": 1.030881643295288, "agree": 0.0, "regret": 1.8804, "pairwise": 0.2778, "per_step": [0.946185, 1.039869, 0.999109, 1.030882], "final": 1.030881643295288, "mean": 1.0040111541748047}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.0694, "train_s": 0.08, "loss": 1.0337361097335815, "h1": 0.9969684481620789, "hlast": 1.0426925420761108, "grad": 1.5165499448776245, "pred_loss": 1.0337361097335815}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0478, "train_s": 0.1, "loss": 0.9764670729637146, "h1": 0.6960539221763611, "hlast": 1.2489511966705322, "grad": 1.8769629001617432, "pred_loss": 0.9764670729637146}
+{"step": 4, "eval": {"h1": 0.9438059329986572, "h4": 1.0295318365097046, "h16": 1.0295318365097046, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.2778, "per_step": [0.943806, 1.039274, 0.99731, 1.029532], "final": 1.0295318365097046, "mean": 1.0024805068969727}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0202, "train_s": 0.02, "loss": 1.0667747259140015, "h1": 1.1243449449539185, "hlast": 1.035622239112854, "grad": 1.6056621074676514, "pred_loss": 1.0667747259140015}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0463, "train_s": 0.04, "loss": 0.9093875288963318, "h1": 0.9672299027442932, "hlast": 0.7169297337532043, "grad": 1.823948621749878, "pred_loss": 0.9093875288963318}
+{"step": 2, "eval": {"h1": 0.9461853504180908, "h4": 1.030881643295288, "h16": 1.030881643295288, "agree": 0.0, "regret": 1.8804, "pairwise": 0.2778, "per_step": [0.946185, 1.039869, 0.999109, 1.030882], "final": 1.030881643295288, "mean": 1.0040111541748047}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.019, "train_s": 0.06, "loss": 1.0337361097335815, "h1": 0.9969684481620789, "hlast": 1.0426925420761108, "grad": 1.5165499448776245, "pred_loss": 1.0337361097335815}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0568, "train_s": 0.09, "loss": 0.9764670729637146, "h1": 0.6960539221763611, "hlast": 1.2489511966705322, "grad": 1.8769629001617432, "pred_loss": 0.9764670729637146}
+{"step": 4, "eval": {"h1": 0.9438059329986572, "h4": 1.0295318365097046, "h16": 1.0295318365097046, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.2778, "per_step": [0.943806, 1.039274, 0.99731, 1.029532], "final": 1.0295318365097046, "mean": 1.0024805068969727}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0386, "train_s": 0.04, "loss": 1.091029167175293, "h1": 1.1196140050888062, "hlast": 1.083351492881775, "grad": 1.7606639862060547, "pred_loss": 1.091029167175293}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0561, "train_s": 0.07, "loss": 0.9183011054992676, "h1": 0.9631349444389343, "hlast": 0.7179959416389465, "grad": 1.9010764360427856, "pred_loss": 0.9183011054992676}
+{"step": 2, "eval": {"h1": 0.9441213607788086, "h4": 1.0300571918487549, "h16": 1.0300571918487549, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.944121, 1.034576, 0.995061, 1.030057], "final": 1.0300571918487549, "mean": 1.0009539127349854}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.0848, "train_s": 0.11, "loss": 1.045648455619812, "h1": 1.000915765762329, "hlast": 1.079835295677185, "grad": 1.6545836925506592, "pred_loss": 1.045648455619812}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0598, "train_s": 0.14, "loss": 0.9495701193809509, "h1": 0.6884166598320007, "hlast": 1.2266521453857422, "grad": 1.8253068923950195, "pred_loss": 0.9495701193809509}
+{"step": 4, "eval": {"h1": 0.9414645433425903, "h4": 1.0292866230010986, "h16": 1.0292866230010986, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.3889, "per_step": [0.941465, 1.033139, 0.992457, 1.029287], "final": 1.0292866230010986, "mean": 0.9990869164466858}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0377, "train_s": 0.04, "loss": 1.091029167175293, "h1": 1.1196140050888062, "hlast": 1.083351492881775, "grad": 1.7606639862060547, "pred_loss": 1.091029167175293}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0711, "train_s": 0.07, "loss": 0.9183011054992676, "h1": 0.9631349444389343, "hlast": 0.7179959416389465, "grad": 1.9010764360427856, "pred_loss": 0.9183011054992676}
+{"step": 2, "eval": {"h1": 0.9441213607788086, "h4": 1.0300571918487549, "h16": 1.0300571918487549, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.944121, 1.034576, 0.995061, 1.030057], "final": 1.0300571918487549, "mean": 1.0009539127349854}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.0373, "train_s": 0.11, "loss": 1.045648455619812, "h1": 1.000915765762329, "hlast": 1.079835295677185, "grad": 1.6545836925506592, "pred_loss": 1.045648455619812}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.072, "train_s": 0.15, "loss": 0.9495701193809509, "h1": 0.6884166598320007, "hlast": 1.2266521453857422, "grad": 1.8253068923950195, "pred_loss": 0.9495701193809509}
+{"step": 4, "eval": {"h1": 0.9414645433425903, "h4": 1.0292866230010986, "h16": 1.0292866230010986, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.3889, "per_step": [0.941465, 1.033139, 0.992457, 1.029287], "final": 1.0292866230010986, "mean": 0.9990869164466858}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.2, "sec_per_step": 0.0338, "train_s": 0.03, "loss": 1.08043372631073, "h1": 1.1196140050888062, "hlast": 1.0785549879074097, "grad": 1.6545580625534058, "pred_loss": 1.08043372631073}
+{"step": 2, "lr": 5e-05, "prob": 0.2878679656440358, "sec_per_step": 0.0773, "train_s": 0.07, "loss": 0.9091005325317383, "h1": 0.9648035168647766, "hlast": 0.7216445803642273, "grad": 1.8258382081985474, "pred_loss": 0.9091005325317383}
+{"step": 2, "eval": {"h1": 0.9458358287811279, "h4": 1.0322251319885254, "h16": 1.0322251319885254, "agree": 0.0, "regret": 1.8804, "pairwise": 0.2778, "per_step": [0.945836, 1.039861, 0.998269, 1.032225], "final": 1.0322251319885254, "mean": 1.0040477514266968}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.5, "sec_per_step": 0.1082, "train_s": 0.11, "loss": 1.0339765548706055, "h1": 1.0005053281784058, "hlast": 1.0446923971176147, "grad": 1.5763212442398071, "pred_loss": 1.0339765548706055}
+{"step": 4, "lr": 0.0, "prob": 0.7121320343559643, "sec_per_step": 0.0618, "train_s": 0.14, "loss": 0.9623570442199707, "h1": 0.6883546710014343, "hlast": 1.244981288909912, "grad": 1.772047519683838, "pred_loss": 0.9623570442199707}
+{"step": 4, "eval": {"h1": 0.9431883692741394, "h4": 1.0310617685317993, "h16": 1.0310617685317993, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2222, "per_step": [0.943188, 1.039102, 0.995891, 1.031062], "final": 1.0310617685317993, "mean": 1.002310872077942}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.2, "sec_per_step": 0.0368, "train_s": 0.04, "loss": 1.08043372631073, "h1": 1.1196140050888062, "hlast": 1.0785549879074097, "grad": 1.6545580625534058, "pred_loss": 1.08043372631073}
+{"step": 2, "lr": 5e-05, "prob": 0.2878679656440358, "sec_per_step": 0.0772, "train_s": 0.08, "loss": 0.9091005325317383, "h1": 0.9648035168647766, "hlast": 0.7216445803642273, "grad": 1.8258382081985474, "pred_loss": 0.9091005325317383}
+{"step": 2, "eval": {"h1": 0.9458358287811279, "h4": 1.0322251319885254, "h16": 1.0322251319885254, "agree": 0.0, "regret": 1.8804, "pairwise": 0.2778, "per_step": [0.945836, 1.039861, 0.998269, 1.032225], "final": 1.0322251319885254, "mean": 1.0040477514266968}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.5, "sec_per_step": 0.0334, "train_s": 0.11, "loss": 1.0339765548706055, "h1": 1.0005053281784058, "hlast": 1.0446923971176147, "grad": 1.5763212442398071, "pred_loss": 1.0339765548706055}
+{"step": 4, "lr": 0.0, "prob": 0.7121320343559643, "sec_per_step": 0.0606, "train_s": 0.14, "loss": 0.9623570442199707, "h1": 0.6883546710014343, "hlast": 1.244981288909912, "grad": 1.772047519683838, "pred_loss": 0.9623570442199707}
+{"step": 4, "eval": {"h1": 0.9431883692741394, "h4": 1.0310617685317993, "h16": 1.0310617685317993, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2222, "per_step": [0.943188, 1.039102, 0.995891, 1.031062], "final": 1.0310617685317993, "mean": 1.002310872077942}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0247, "train_s": 0.02, "loss": 1.0692129135131836, "h1": 1.119214653968811, "hlast": 1.040589451789856, "grad": 1.693215012550354, "pred_loss": 1.0692129135131836}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0609, "train_s": 0.05, "loss": 0.9235994219779968, "h1": 0.9505608677864075, "hlast": 0.7170279026031494, "grad": 1.7672548294067383, "pred_loss": 0.9235994219779968}
+{"step": 2, "eval": {"h1": 0.9465025663375854, "h4": 1.0301880836486816, "h16": 1.0301880836486816, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.946503, 1.039443, 0.996002, 1.030188], "final": 1.0301880836486816, "mean": 1.0030338764190674}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.0881, "train_s": 0.07, "loss": 1.0578922033309937, "h1": 1.0487064123153687, "hlast": 1.0627694129943848, "grad": 1.5258545875549316, "pred_loss": 1.0578922033309937}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0496, "train_s": 0.09, "loss": 0.964083194732666, "h1": 0.6868889927864075, "hlast": 1.207394003868103, "grad": 1.6724567413330078, "pred_loss": 0.964083194732666}
+{"step": 4, "eval": {"h1": 0.9445502758026123, "h4": 1.0288608074188232, "h16": 1.0288608074188232, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.3333, "per_step": [0.94455, 1.039171, 0.993911, 1.028861], "final": 1.0288608074188232, "mean": 1.001623272895813}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0235, "train_s": 0.02, "loss": 1.0692129135131836, "h1": 1.119214653968811, "hlast": 1.040589451789856, "grad": 1.693215012550354, "pred_loss": 1.0692129135131836}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0467, "train_s": 0.05, "loss": 0.9235994219779968, "h1": 0.9505608677864075, "hlast": 0.7170279026031494, "grad": 1.7672548294067383, "pred_loss": 0.9235994219779968}
+{"step": 2, "eval": {"h1": 0.9465025663375854, "h4": 1.0301880836486816, "h16": 1.0301880836486816, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.946503, 1.039443, 0.996002, 1.030188], "final": 1.0301880836486816, "mean": 1.0030338764190674}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.0195, "train_s": 0.07, "loss": 1.0578922033309937, "h1": 1.0487064123153687, "hlast": 1.0627694129943848, "grad": 1.5258545875549316, "pred_loss": 1.0578922033309937}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0497, "train_s": 0.09, "loss": 0.964083194732666, "h1": 0.6868889927864075, "hlast": 1.207394003868103, "grad": 1.6724567413330078, "pred_loss": 0.964083194732666}
+{"step": 4, "eval": {"h1": 0.9445502758026123, "h4": 1.0288608074188232, "h16": 1.0288608074188232, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.3333, "per_step": [0.94455, 1.039171, 0.993911, 1.028861], "final": 1.0288608074188232, "mean": 1.001623272895813}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0243, "train_s": 0.02, "loss": 1.0682474374771118, "h1": 1.1156625747680664, "hlast": 1.056315302848816, "grad": 1.667734146118164, "pred_loss": 1.0682474374771118}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0676, "train_s": 0.05, "loss": 0.9018979668617249, "h1": 0.9598801136016846, "hlast": 0.7014285922050476, "grad": 1.753414511680603, "pred_loss": 0.9018979668617249}
+{"step": 2, "eval": {"h1": 0.94548499584198, "h4": 1.0327240228652954, "h16": 1.0327240228652954, "agree": 0.1667, "regret": 1.5781, "pairwise": 0.2222, "per_step": [0.945485, 1.039998, 0.99729, 1.032724], "final": 1.0327240228652954, "mean": 1.0038743019104004}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.1847, "train_s": 0.07, "loss": 1.044918179512024, "h1": 1.016642689704895, "hlast": 1.0748101472854614, "grad": 1.5275311470031738, "pred_loss": 1.044918179512024}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0482, "train_s": 0.09, "loss": 0.9720029830932617, "h1": 0.6990529894828796, "hlast": 1.2374589443206787, "grad": 1.7000197172164917, "pred_loss": 0.9720029830932617}
+{"step": 4, "eval": {"h1": 0.9432528614997864, "h4": 1.0321153402328491, "h16": 1.0321153402328491, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.943253, 1.039847, 0.995461, 1.032115], "final": 1.0321153402328491, "mean": 1.002668857574463}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0258, "train_s": 0.03, "loss": 1.0682474374771118, "h1": 1.1156625747680664, "hlast": 1.056315302848816, "grad": 1.667734146118164, "pred_loss": 1.0682474374771118}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.062, "train_s": 0.05, "loss": 0.9018979668617249, "h1": 0.9598801136016846, "hlast": 0.7014285922050476, "grad": 1.753414511680603, "pred_loss": 0.9018979668617249}
+{"step": 2, "eval": {"h1": 0.94548499584198, "h4": 1.0327240228652954, "h16": 1.0327240228652954, "agree": 0.1667, "regret": 1.5781, "pairwise": 0.2222, "per_step": [0.945485, 1.039998, 0.99729, 1.032724], "final": 1.0327240228652954, "mean": 1.0038743019104004}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.0174, "train_s": 0.06, "loss": 1.044918179512024, "h1": 1.016642689704895, "hlast": 1.0748101472854614, "grad": 1.5275311470031738, "pred_loss": 1.044918179512024}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0465, "train_s": 0.08, "loss": 0.9720029830932617, "h1": 0.6990529894828796, "hlast": 1.2374589443206787, "grad": 1.7000197172164917, "pred_loss": 0.9720029830932617}
+{"step": 4, "eval": {"h1": 0.9432528614997864, "h4": 1.0321153402328491, "h16": 1.0321153402328491, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.943253, 1.039847, 0.995461, 1.032115], "final": 1.0321153402328491, "mean": 1.002668857574463}, "saved": false}
+ok
+test_safety_checks (test_wm_strategies.TrainCLITest.test_safety_checks) ... {"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0244, "train_s": 0.02, "loss": 1.0667747259140015, "h1": 1.1243449449539185, "hlast": 1.035622239112854, "grad": 1.6056621074676514, "pred_loss": 1.0667747259140015}
+{"step": 1, "eval": {"h1": 0.9509973526000977, "h4": 1.0375028848648071, "h16": 1.0375028848648071, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.3333, "per_step": [0.950997, 1.042812, 1.006183, 1.037503], "final": 1.0375028848648071, "mean": 1.0093739032745361}, "saved": false}
+ok
+test_test_split_is_scene_disjoint_from_selection (test_wm_strategies.TrainCLITest.test_test_split_is_scene_disjoint_from_selection) ... {"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0205, "train_s": 0.02, "loss": 1.0667747259140015, "h1": 1.1243449449539185, "hlast": 1.035622239112854, "grad": 1.6056621074676514, "pred_loss": 1.0667747259140015}
+{"step": 2, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0437, "train_s": 0.04, "loss": 0.9093875288963318, "h1": 0.9672299027442932, "hlast": 0.7169297337532043, "grad": 1.823948621749878, "pred_loss": 0.9093875288963318}
+{"step": 2, "eval": {"h1": 0.9461853504180908, "h4": 1.030881643295288, "h16": 1.030881643295288, "agree": 0.0, "regret": 1.8804, "pairwise": 0.2778, "per_step": [0.946185, 1.039869, 0.999109, 1.030882], "final": 1.030881643295288, "mean": 1.0040111541748047}, "saved": false}
+{"step": 3, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.083, "train_s": 0.06, "loss": 1.0337361097335815, "h1": 0.9969684481620789, "hlast": 1.0426925420761108, "grad": 1.5165499448776245, "pred_loss": 1.0337361097335815}
+{"step": 4, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0467, "train_s": 0.08, "loss": 0.9764670729637146, "h1": 0.6960539221763611, "hlast": 1.2489511966705322, "grad": 1.8769629001617432, "pred_loss": 0.9764670729637146}
+{"step": 4, "eval": {"h1": 0.9438059329986572, "h4": 1.0295318365097046, "h16": 1.0295318365097046, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.2778, "per_step": [0.943806, 1.039274, 0.99731, 1.029532], "final": 1.0295318365097046, "mean": 1.0024805068969727}, "saved": false}
+{"t": {"h1": 1.0406187772750854, "h4": 0.9317550659179688, "h16": 0.9317550659179688, "agree": 0.2857, "regret": 0.731, "pairwise": 0.5238, "per_step": [1.040619, 1.032644, 0.993558, 0.931755], "final": 0.9317550659179688, "mean": 0.999643862247467, "path": "/tmp/tmp0_vgtiwa/t/final.pt", "strategy": "teacher", "step": 4, "pred_level": null, "sample_steps": null}}
+ok
+test_time_budget_resolves_steps_without_perturbing_the_run (test_wm_strategies.TrainCLITest.test_time_budget_resolves_steps_without_perturbing_the_run) ... | Model | h1 | h4 | h16 | mean | agree | pairwise | regret |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| t | 1.0406 | 0.9318 | 0.9318 | 0.9996 | 0.2857 | 0.5238 | 0.7310 |
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 9.619397662556435e-05, "prob": 0.0, "sec_per_step": 0.0331, "train_s": 0.03, "loss": 1.091029167175293, "h1": 1.1196140050888062, "hlast": 1.083351492881775, "grad": 1.7606639862060547, "pred_loss": 1.091029167175293}
+{"step": 2, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0566, "train_s": 0.07, "loss": 0.9183011054992676, "h1": 0.9631349444389343, "hlast": 0.7179959416389465, "grad": 1.9010764360427856, "pred_loss": 0.9183011054992676}
+{"step": 2, "eval": {"h1": 0.9434716105461121, "h4": 1.0296295881271362, "h16": 1.0296295881271362, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.943472, 1.034217, 0.994374, 1.02963], "final": 1.0296295881271362, "mean": 1.0004229545593262}, "saved": false}
+{"step": 3, "lr": 6.91341716182545e-05, "prob": 0.0, "sec_per_step": 0.084, "train_s": 0.1, "loss": 1.0461279153823853, "h1": 1.0012567043304443, "hlast": 1.0790438652038574, "grad": 1.65623939037323, "pred_loss": 1.0461279153823853}
+{"step": 4, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.054, "train_s": 0.13, "loss": 0.9511788487434387, "h1": 0.685960054397583, "hlast": 1.2319679260253906, "grad": 1.8246910572052002, "pred_loss": 0.9511788487434387}
+{"step": 4, "eval": {"h1": 0.938194990158081, "h4": 1.030846118927002, "h16": 1.030846118927002, "agree": 0.5, "regret": 0.981, "pairwise": 0.5556, "per_step": [0.938195, 1.033175, 0.990866, 1.030846], "final": 1.030846118927002, "mean": 0.9982705116271973}, "saved": true}
+{"step": 5, "lr": 3.086582838174551e-05, "prob": 0.0, "sec_per_step": 0.0978, "train_s": 0.16, "loss": 0.9833540320396423, "h1": 0.8766722679138184, "hlast": 0.9842113852500916, "grad": 1.3879292011260986, "pred_loss": 0.9833540320396423}
+{"step": 6, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.0632, "train_s": 0.19, "loss": 1.0601907968521118, "h1": 1.012067437171936, "hlast": 0.9006196856498718, "grad": 1.6921091079711914, "pred_loss": 1.0601907968521118}
+{"step": 6, "eval": {"h1": 0.9361207485198975, "h4": 1.03230619430542, "h16": 1.03230619430542, "agree": 0.6667, "regret": 0.6631, "pairwise": 0.6667, "per_step": [0.936121, 1.034431, 0.99004, 1.032306], "final": 1.03230619430542, "mean": 0.9982245564460754}, "saved": true}
+{"step": 7, "lr": 3.8060233744356633e-06, "prob": 0.0, "sec_per_step": 0.0955, "train_s": 0.22, "loss": 0.9125362038612366, "h1": 0.9507732391357422, "hlast": 0.8534786701202393, "grad": 1.4913623332977295, "pred_loss": 0.9125362038612366}
+{"step": 8, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.058, "train_s": 0.26, "loss": 1.066086769104004, "h1": 0.9476839900016785, "hlast": 1.1909723281860352, "grad": 2.3183913230895996, "pred_loss": 1.066086769104004}
+{"step": 8, "eval": {"h1": 0.9356723427772522, "h4": 1.0324289798736572, "h16": 1.0324289798736572, "agree": 0.6667, "regret": 0.6631, "pairwise": 0.6667, "per_step": [0.935672, 1.034778, 0.989625, 1.032429], "final": 1.0324289798736572, "mean": 0.9981262683868408}, "saved": false}
+{"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 9.619397662556435e-05, "prob": 0.0, "sec_per_step": 0.0357, "train_s": 0.04, "loss": 1.091029167175293, "h1": 1.1196140050888062, "hlast": 1.083351492881775, "grad": 1.7606639862060547, "pred_loss": 1.091029167175293}
+{"step": 2, "lr": 8.535533905932738e-05, "prob": 0.0, "sec_per_step": 0.0715, "train_s": 0.07, "loss": 0.9183011054992676, "h1": 0.9631349444389343, "hlast": 0.7179959416389465, "grad": 1.9010764360427856, "pred_loss": 0.9183011054992676}
+{"step": 2, "eval": {"h1": 0.9434716105461121, "h4": 1.0296295881271362, "h16": 1.0296295881271362, "agree": 0.0, "regret": 1.9083, "pairwise": 0.2778, "per_step": [0.943472, 1.034217, 0.994374, 1.02963], "final": 1.0296295881271362, "mean": 1.0004229545593262}, "saved": false}
+{"step": 3, "lr": 6.91341716182545e-05, "prob": 0.0, "sec_per_step": 0.091, "train_s": 0.11, "loss": 1.0461279153823853, "h1": 1.0012567043304443, "hlast": 1.0790438652038574, "grad": 1.65623939037323, "pred_loss": 1.0461279153823853}
+{"step": 4, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.0611, "train_s": 0.14, "loss": 0.9511788487434387, "h1": 0.685960054397583, "hlast": 1.2319679260253906, "grad": 1.8246910572052002, "pred_loss": 0.9511788487434387}
+{"step": 4, "eval": {"h1": 0.938194990158081, "h4": 1.030846118927002, "h16": 1.030846118927002, "agree": 0.5, "regret": 0.981, "pairwise": 0.5556, "per_step": [0.938195, 1.033175, 0.990866, 1.030846], "final": 1.030846118927002, "mean": 0.9982705116271973}, "saved": true}
+{"step": 5, "lr": 3.086582838174551e-05, "prob": 0.0, "sec_per_step": 0.1006, "train_s": 0.18, "loss": 0.9833540320396423, "h1": 0.8766722679138184, "hlast": 0.9842113852500916, "grad": 1.3879292011260986, "pred_loss": 0.9833540320396423}
+{"step": 6, "lr": 1.4644660940672627e-05, "prob": 0.0, "sec_per_step": 0.0643, "train_s": 0.21, "loss": 1.0601907968521118, "h1": 1.012067437171936, "hlast": 0.9006196856498718, "grad": 1.6921091079711914, "pred_loss": 1.0601907968521118}
+{"step": 6, "eval": {"h1": 0.9361207485198975, "h4": 1.03230619430542, "h16": 1.03230619430542, "agree": 0.6667, "regret": 0.6631, "pairwise": 0.6667, "per_step": [0.936121, 1.034431, 0.99004, 1.032306], "final": 1.03230619430542, "mean": 0.9982245564460754}, "saved": true}
+{"step": 7, "lr": 3.8060233744356633e-06, "prob": 0.0, "sec_per_step": 0.0983, "train_s": 0.25, "loss": 0.9125362038612366, "h1": 0.9507732391357422, "hlast": 0.8534786701202393, "grad": 1.4913623332977295, "pred_loss": 0.9125362038612366}
+{"step": 8, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0651, "train_s": 0.28, "loss": 1.066086769104004, "h1": 0.9476839900016785, "hlast": 1.1909723281860352, "grad": 2.3183913230895996, "pred_loss": 1.066086769104004}
+{"step": 8, "eval": {"h1": 0.9356723427772522, "h4": 1.0324289798736572, "h16": 1.0324289798736572, "agree": 0.6667, "regret": 0.6631, "pairwise": 0.6667, "per_step": [0.935672, 1.034778, 0.989625, 1.032429], "final": 1.0324289798736572, "mean": 0.9981262683868408}, "saved": false}
+ok
+test_time_budget_resume_keeps_the_resolved_step_count (test_wm_strategies.TrainCLITest.test_time_budget_resume_keeps_the_resolved_step_count) ... {"step": 0, "eval": {"h1": 0.9549762010574341, "h4": 1.0435343980789185, "h16": 1.0435343980789185, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.2778, "per_step": [0.954976, 1.047328, 1.012498, 1.043534], "final": 1.0435343980789185, "mean": 1.0145841836929321}, "saved": true}
+{"step": 1, "lr": 9.874639560909117e-05, "prob": 0.0, "sec_per_step": 0.0226, "train_s": 0.02, "loss": 1.0667747259140015, "h1": 1.1243449449539185, "hlast": 1.035622239112854, "grad": 1.6056621074676514, "pred_loss": 1.0667747259140015}
+{"step": 1, "eval": {"h1": 0.9509973526000977, "h4": 1.0375028848648071, "h16": 1.0375028848648071, "agree": 0.1667, "regret": 1.5501, "pairwise": 0.3333, "per_step": [0.950997, 1.042812, 1.006183, 1.037503], "final": 1.0375028848648071, "mean": 1.0093739032745361}, "saved": false}
+{"step": 2, "lr": 9.504844339512095e-05, "prob": 0.0, "sec_per_step": 0.0219, "train_s": 0.04, "loss": 0.9093875288963318, "h1": 0.9672299027442932, "hlast": 0.7169297337532043, "grad": 1.823948621749878, "pred_loss": 0.9093875288963318}
+{"step": 2, "eval": {"h1": 0.9455379843711853, "h4": 1.0301822423934937, "h16": 1.0301822423934937, "agree": 0.1667, "regret": 1.5993, "pairwise": 0.2778, "per_step": [0.945538, 1.039683, 0.998298, 1.030182], "final": 1.0301822423934937, "mean": 1.0034252405166626}, "saved": false}
+{"step": 3, "lr": 8.90915741234015e-05, "prob": 0.0, "sec_per_step": 0.0713, "train_s": 0.07, "loss": 1.0341929197311401, "h1": 0.9975454211235046, "hlast": 1.0423415899276733, "grad": 1.5181143283843994, "pred_loss": 1.0341929197311401}
+{"step": 4, "lr": 8.117449009293668e-05, "prob": 0.0, "sec_per_step": 0.0465, "train_s": 0.09, "loss": 0.9788356423377991, "h1": 0.6934108138084412, "hlast": 1.2574793100357056, "grad": 1.8799508810043335, "pred_loss": 0.9788356423377991}
+{"step": 4, "eval": {"h1": 0.9393234252929688, "h4": 1.0287983417510986, "h16": 1.0287983417510986, "agree": 0.3333, "regret": 1.2827, "pairwise": 0.4444, "per_step": [0.939323, 1.039321, 0.994769, 1.028798], "final": 1.0287983417510986, "mean": 1.000553011894226}, "saved": true}
+{"step": 5, "lr": 7.169418695587791e-05, "prob": 0.0, "sec_per_step": 0.0873, "train_s": 0.11, "loss": 0.9799013733863831, "h1": 0.8681101202964783, "hlast": 0.9968423843383789, "grad": 1.4036420583724976, "pred_loss": 0.9799013733863831}
+{"step": 6, "lr": 6.112604669781572e-05, "prob": 0.0, "sec_per_step": 0.0454, "train_s": 0.13, "loss": 1.0410748720169067, "h1": 1.0102516412734985, "hlast": 0.8792403340339661, "grad": 1.6184272766113281, "pred_loss": 1.0410748720169067}
+{"step": 6, "eval": {"h1": 0.9343869090080261, "h4": 1.0288559198379517, "h16": 1.0288559198379517, "agree": 0.6667, "regret": 0.6631, "pairwise": 0.5556, "per_step": [0.934387, 1.040664, 0.991537, 1.028856], "final": 1.0288559198379517, "mean": 0.9988608360290527}, "saved": true}
+{"step": 7, "lr": 5e-05, "prob": 0.0, "sec_per_step": 0.087, "train_s": 0.15, "loss": 0.894085168838501, "h1": 0.940864086151123, "hlast": 0.8456161022186279, "grad": 1.4692734479904175, "pred_loss": 0.894085168838501}
+{"step": 8, "lr": 3.887395330218429e-05, "prob": 0.0, "sec_per_step": 0.0511, "train_s": 0.18, "loss": 1.0658591985702515, "h1": 0.9566419720649719, "hlast": 1.1817988157272339, "grad": 2.2763171195983887, "pred_loss": 1.0658591985702515}
+{"step": 8, "eval": {"h1": 0.9320623874664307, "h4": 1.0287277698516846, "h16": 1.0287277698516846, "agree": 0.6667, "regret": 0.6631, "pairwise": 0.5556, "per_step": [0.932062, 1.042635, 0.989206, 1.028728], "final": 1.0287277698516846, "mean": 0.998157799243927}, "saved": false}
+{"step": 9, "lr": 2.8305813044122097e-05, "prob": 0.0, "sec_per_step": 0.0745, "train_s": 0.2, "loss": 0.9126935601234436, "h1": 0.8427062630653381, "hlast": 0.9921631217002869, "grad": 1.3852324485778809, "pred_loss": 0.9126935601234436}
+{"step": 10, "lr": 1.8825509907063327e-05, "prob": 0.0, "sec_per_step": 0.0525, "train_s": 0.23, "loss": 0.9431583285331726, "h1": 0.7882587313652039, "hlast": 1.020121693611145, "grad": 1.457206130027771, "pred_loss": 0.9431583285331726}
+{"step": 10, "eval": {"h1": 0.9308946132659912, "h4": 1.0291639566421509, "h16": 1.0291639566421509, "agree": 0.8333, "regret": 0.3302, "pairwise": 0.6111, "per_step": [0.930895, 1.043415, 0.988228, 1.029164], "final": 1.0291639566421509, "mean": 0.9979252815246582}, "saved": true}
+{"step": 11, "lr": 1.090842587659851e-05, "prob": 0.0, "sec_per_step": 0.0856, "train_s": 0.25, "loss": 0.8464826941490173, "h1": 0.796840250492096, "hlast": 0.8035635352134705, "grad": 1.3920520544052124, "pred_loss": 0.8464826941490173}
+{"step": 12, "lr": 4.951556604879048e-06, "prob": 0.0, "sec_per_step": 0.0498, "train_s": 0.27, "loss": 0.9481949210166931, "h1": 0.7827313542366028, "hlast": 1.143990397453308, "grad": 1.4174188375473022, "pred_loss": 0.9481949210166931}
+{"step": 12, "eval": {"h1": 0.9306504726409912, "h4": 1.0296339988708496, "h16": 1.0296339988708496, "agree": 0.8333, "regret": 0.3302, "pairwise": 0.6111, "per_step": [0.93065, 1.044164, 0.987906, 1.029634], "final": 1.0296339988708496, "mean": 0.9980887770652771}, "saved": false}
+{"step": 13, "lr": 1.2536043909088191e-06, "prob": 0.0, "sec_per_step": 0.0731, "train_s": 0.29, "loss": 1.0443590879440308, "h1": 0.919531524181366, "hlast": 1.0598121881484985, "grad": 1.5128531455993652, "pred_loss": 1.0443590879440308}
+{"step": 14, "lr": 0.0, "prob": 0.0, "sec_per_step": 0.0472, "train_s": 0.31, "loss": 0.9369635581970215, "h1": 0.960870087146759, "hlast": 1.0225197076797485, "grad": 1.3483184576034546, "pred_loss": 0.9369635581970215}
+{"step": 14, "eval": {"h1": 0.9306488037109375, "h4": 1.0296657085418701, "h16": 1.0296657085418701, "agree": 0.8333, "regret": 0.3302, "pairwise": 0.6111, "per_step": [0.930649, 1.044226, 0.98783, 1.029666], "final": 1.0296657085418701, "mean": 0.9980927109718323}, "saved": false}
+ok
+test_figures_and_tables_are_written (test_wm_strategies.VisualizationTest.test_figures_and_tables_are_written) ... ok
+test_metric_helpers (test_wm_strategies.VisualizationTest.test_metric_helpers) ... ok
+
+----------------------------------------------------------------------
+Ran 206 tests in 61.388s
+
+OK
+/tmp/tmp3qhs0p0h/fig

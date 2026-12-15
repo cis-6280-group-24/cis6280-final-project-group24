@@ -1,0 +1,35 @@
+{
+  "states": 1,
+  "candidate_trajectories": 2,
+  "windows": [
+    {
+      "seconds": 8,
+      "states": 1,
+      "informative_states": 0,
+      "informative_fraction": 0.0,
+      "mean_distinct_outcomes": 1.0,
+      "improving_fraction": 0.0,
+      "decreasing_fraction": 0.0,
+      "oracle_agreement": 1.0,
+      "informative_oracle_agreement": null,
+      "mean_regret": 0.0,
+      "changed_pair_fraction": 0.0
+    },
+    {
+      "seconds": 8.5,
+      "states": 1,
+      "informative_states": 0,
+      "informative_fraction": 0.0,
+      "mean_distinct_outcomes": 1.0,
+      "improving_fraction": 0.0,
+      "decreasing_fraction": 0.0,
+      "oracle_agreement": 1.0,
+      "informative_oracle_agreement": null,
+      "mean_regret": 0.0,
+      "changed_pair_fraction": 0.0
+    }
+  ],
+  "selected_window_seconds": null,
+  "criterion": "at least half of states have >=2 final counts",
+  "failures": []
+}
